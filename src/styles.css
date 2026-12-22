@@ -12,3 +12,38 @@
 .rental-section{background:#26352f;color:#f6f3eb;padding:76px max(6vw,40px)}.rental-heading{max-width:680px;margin:0 auto 35px;text-align:center}.rental-heading .eyebrow{justify-content:center;color:#d2b98e}.rental-heading h2{font:500 43px/1.15 'Playfair Display';margin:14px 0}.rental-heading h2 em{color:#d2b98e}.rental-heading>p{font-size:12px;line-height:1.8;color:#c3c9c1}.rental-grid{max-width:1120px;margin:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:13px}.rental-card{position:relative;border:1px solid #ffffff25;padding:24px 21px;min-height:175px}.rental-card>span{font:italic 14px 'Playfair Display';color:#d2b98e}.rental-card h3{font:19px 'Playfair Display';font-weight:500;margin:17px 0 8px}.rental-card p{font-size:10px;line-height:1.8;color:#c3c9c1;margin:0}.rental-footnote{max-width:1120px;margin:24px auto 0;color:#d6d8d0;font-size:9px;line-height:1.7;text-align:center}
 @media(max-width:850px){.rental-section{padding:65px 35px}.rental-grid{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:620px){.rental-section{padding:55px 21px}.rental-heading h2{font-size:35px}.rental-grid{grid-template-columns:1fr;gap:9px}.rental-card{min-height:0;padding:20px}.rental-card h3{margin:11px 0 6px}}
+
+
+/* Tema oscuro: se activa desde el botón de luna/sol y se conserva en este navegador. */
+.site-shell{--page:#fbfaf7;--surface:#fff;--soft:#f6f4ee;--soft-2:#f2f0e9;--text:#26352f;--muted-text:#81877f;--border:#e9e6de;--field:#fff;--field-border:#e0ded6;color:var(--text);background:var(--page);transition:background .2s,color .2s}
+.site-shell.theme-dark{--page:#171d19;--surface:#202923;--soft:#242e27;--soft-2:#202a23;--text:#edf0e9;--muted-text:#b0b9af;--border:#39443b;--field:#252f28;--field-border:#465247;color-scheme:dark}
+.theme-dark .announcement{background:#101612;color:#f3f0e7}
+.theme-dark .header,.theme-dark .nav{color:var(--text)}
+.theme-dark .brand-mark{color:#c8b58f}
+.theme-dark .brand-name small,.theme-dark .nav{color:#b8c0b5}
+.theme-dark .icon-button,.theme-dark .cart-button,.theme-dark .search-box,.theme-dark .search-box input{color:var(--text)}
+.theme-dark .cart-button,.theme-dark .category,.theme-dark .add-button{border-color:var(--border)}
+.theme-dark .trust-strip,.theme-dark .service-section,.theme-dark .faq-section{background:var(--soft);border-color:var(--border)}
+.theme-dark .occasion-card,.theme-dark .service-card,.theme-dark .contact-card{background:var(--surface);border-color:var(--border)}
+.theme-dark .product-card{background:var(--surface);border-color:var(--border)}
+.theme-dark .product-bottom{border-color:var(--border)}
+.theme-dark .product-info p,.theme-dark .section-heading p,.theme-dark .service-intro p,.theme-dark .about-section p,.theme-dark .faq-section>div>p,.theme-dark .contact-section>div>p,.theme-dark .occasion-card p,.theme-dark .service-card p,.theme-dark .process-steps p,.theme-dark .faq-item p{color:var(--muted-text)}
+.theme-dark .occasion-card:hover{background:#2a352d}
+.theme-dark .occasion-card small,.theme-dark .contact-detail{color:#c6d0c5}
+.theme-dark .process-steps>div,.theme-dark .faq-list,.theme-dark .faq-item{border-color:var(--border)}
+.theme-dark .faq-item button{color:var(--text)}
+.theme-dark .search-box input,.theme-dark .contact-card input,.theme-dark .contact-card select,.theme-dark .contact-card textarea,.theme-dark .request-form input,.theme-dark .request-form select,.theme-dark .request-form textarea{background:var(--field);border-color:var(--field-border);color:var(--text)}
+.theme-dark .cart-drawer{background:var(--page);color:var(--text)}
+.theme-dark .drawer-head,.theme-dark .drawer-item,.theme-dark .request-form,.theme-dark .quantity button{border-color:var(--border)}
+.theme-dark .drawer-product small,.theme-dark .drawer-empty,.theme-dark .request-form label,.theme-dark .deposit-note,.theme-dark .demo-warning,.theme-dark .catalog-note{color:var(--muted-text)}
+.theme-dark .floating-note{background:#202923;color:var(--text)}
+.theme-dark .floating-note small{color:var(--muted-text)}
+.theme-dark .category{color:#c2cbc0}
+.theme-dark .category.active,.theme-dark .category:hover{background:#718b76;border-color:#718b76;color:#fff}
+.theme-dark .add-button{background:var(--surface);color:#c4d4c4}
+.theme-dark .add-button:hover{background:#53685a;color:#fff}
+.theme-dark .notice{background:#293b30;color:#d6e5d6}
+.theme-dark .nav-open{background:var(--surface);border-color:var(--border)}
+.theme-dark .footer{background:#101612}
+.theme-dark .rental-section{background:#101612}
+@media(max-width:620px){.theme-dark .nav{background:var(--surface)}}

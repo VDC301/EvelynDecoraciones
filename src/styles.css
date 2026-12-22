@@ -47,3 +47,63 @@
 .theme-dark .footer{background:#101612}
 .theme-dark .rental-section{background:#101612}
 @media(max-width:620px){.theme-dark .nav{background:var(--surface)}}
+
+
+/* Ajuste de legibilidad: tipografía y controles ligeramente más grandes. */
+.site-shell{font-size:16px}
+.announcement{font-size:11px}
+.nav{font-size:13px}
+.cart-button{font-size:12px}
+.hero-copy>p,.section-heading p,.service-intro p,.about-section p,.faq-section>div>p,.contact-section>div>p{font-size:13px}
+.hero-proof{font-size:11px}
+.eyebrow{font-size:10px}
+.primary-button,.text-button{font-size:12px}
+.trust-strip b{font-size:12px}
+.trust-strip small{font-size:10px}
+.category{font-size:11px;padding:10px 16px}
+.product-info h3{font-size:19px}
+.product-info p{font-size:11px}
+.product-category{font-size:9px}
+.product-bottom b{font-size:15px}
+.product-bottom small{font-size:10px}
+.add-button{width:38px;height:38px}
+.occasion-card h3{font-size:21px}
+.occasion-card p,.service-card p,.rental-card p{font-size:11px}
+.occasion-card small,.footer-links{font-size:11px}
+.service-card h3{font-size:18px}
+.process-steps h3{font-size:19px}
+.process-steps p{font-size:11px}
+.faq-item button{font-size:13px}
+.faq-item p{font-size:12px}
+.contact-detail{font-size:12px}
+.contact-card label,.request-form label{font-size:11px}
+.contact-card input,.contact-card select,.contact-card textarea,.request-form input,.request-form select,.request-form textarea{font-size:12px;padding:12px}
+.rental-heading>p{font-size:13px}
+.rental-card h3{font-size:20px}
+.rental-footnote,.catalog-note,.deposit-note,.demo-warning{font-size:10px}
+@media(max-width:850px){
+ .nav{font-size:13px}
+ .product-info h3{font-size:18px}
+}
+@media(max-width:620px){
+ .announcement{font-size:9px}
+ .brand-name{font-size:12px}
+ .cart-button span{font-size:11px}
+ .hero-copy>p,.section-heading p,.service-intro p,.about-section p,.faq-section>div>p,.contact-section>div>p{font-size:12px}
+ .hero-proof{font-size:10px}
+ .eyebrow{font-size:9px}
+ .primary-button,.text-button{font-size:11px}
+ .trust-strip b{font-size:10px}
+ .trust-strip small{font-size:9px}
+ .category{font-size:10px}
+ .product-info h3{font-size:16px}
+ .product-info p{font-size:10px}
+ .product-bottom b{font-size:13px}
+ .occasion-card h3{font-size:18px}
+ .occasion-card p,.service-card p,.rental-card p{font-size:10px}
+ .faq-item button{font-size:12px}
+ .faq-item p{font-size:11px}
+ .contact-card label,.request-form label{font-size:10px}
+ .contact-card input,.contact-card select,.contact-card textarea,.request-form input,.request-form select,.request-form textarea{font-size:11px}
+ .rental-heading>p{font-size:12px}
+}

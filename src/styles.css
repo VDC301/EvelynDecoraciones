@@ -120,3 +120,11 @@
 .theme-dark .product-quantity button{color:#c4d4c4}
 .theme-dark .product-quantity input{color:var(--text);border-color:var(--border)}
 @media(max-width:620px){.product-quantity{height:34px}.product-quantity button{width:29px;height:32px}.product-quantity input{width:34px;height:30px;font-size:12px}}
+
+
+/* Identidad visual de los enlaces oficiales */
+.footer-links .social-link{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.google-brand-icon{font-family:Arial,sans-serif;font-size:21px;font-weight:700;line-height:1;background:conic-gradient(from -45deg,#4285f4 0 25%,#34a853 25% 50%,#fbbc05 50% 75%,#ea4335 75%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.footer-links .facebook-link svg{color:#8db5f5;fill:#1877f2;stroke:#1877f2}
+.footer-links .social-link:hover{opacity:.82}
+@media(max-width:620px){.footer-links{flex-wrap:wrap;justify-content:center;gap:14px}.footer-links .social-link{white-space:normal}}

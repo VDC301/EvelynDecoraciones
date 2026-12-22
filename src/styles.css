@@ -128,3 +128,17 @@
 .footer-links .facebook-link svg{color:#8db5f5;fill:#1877f2;stroke:#1877f2}
 .footer-links .social-link:hover{opacity:.82}
 @media(max-width:620px){.footer-links{flex-wrap:wrap;justify-content:center;gap:14px}.footer-links .social-link{white-space:normal}}
+
+/* Navegación por páginas independientes */
+.page-shell{min-height:100vh;display:flex;flex-direction:column}
+.page-nav{display:flex;position:static;gap:clamp(10px,1.5vw,22px);align-items:center}
+.page-nav a{font-size:12px}
+.standalone-page{width:min(900px,100% - 42px);margin:auto;padding:clamp(75px,12vw,145px) 0;min-height:58vh}
+.standalone-page h1{font:500 clamp(42px,7vw,70px)/1.08 'Playfair Display',serif;letter-spacing:-.04em;margin:18px 0;color:var(--text)}
+.standalone-page h2{font:500 clamp(22px,3vw,30px) 'Playfair Display',serif;color:#a88e68;margin:0 0 20px}
+.standalone-page>p{max-width:690px;font-size:16px;line-height:2;color:var(--muted-text)}
+.page-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
+.page-demo-note{margin-top:60px;padding:16px 18px;background:var(--soft);border:1px solid var(--border);font-size:12px;color:var(--muted-text)}
+.page-shell .footer{margin-top:auto}
+@media(max-width:850px){.page-nav{gap:10px}.page-nav a{font-size:10px}}
+@media(max-width:620px){.page-shell .header{height:auto;min-height:72px;flex-wrap:wrap;padding:12px 16px}.page-nav{order:3;width:100%;overflow-x:auto;padding:12px 0 3px;gap:18px}.page-nav a{white-space:nowrap;font-size:11px}.page-shell .footer{gap:18px}.standalone-page{padding:70px 0;min-height:60vh}}

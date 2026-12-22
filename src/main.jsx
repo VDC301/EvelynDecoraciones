@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { ArrowRight, CalendarDays, Check, Heart, Menu, Minus, Plus, Search, ShoppingBag, Sparkles, Truck, X, Instagram, MapPin, Mail, Phone, ChevronDown } from "lucide-react";
+import { ArrowRight, CalendarDays, Check, Heart, Menu, Minus, Plus, Search, ShoppingBag, Sparkles, Truck, X, MapPin, Mail, ChevronDown, Moon, Sun } from "lucide-react";
 import "./styles.css";
 
 const categories = ["Todo", "Centros de mesa", "Manteles", "Forros de sillas", "Mesas y sillas", "Paquetes"];
@@ -15,6 +15,8 @@ const products = [
 const occasions = [{icon:"♡",title:"Bodas",desc:"Detalles románticos para un día inolvidable."},{icon:"✿",title:"Cumpleaños",desc:"Celebra cada nueva vuelta al sol con estilo."},{icon:"✧",title:"Baby showers",desc:"Una bienvenida dulce y llena de encanto."},{icon:"☆",title:"Graduaciones",desc:"Celebra los logros y nuevos comienzos."}];
 
 function App() {
+  const [theme, setTheme] = useState(() => { try { return localStorage.getItem("evelyn-theme") || "light"; } catch { return "light"; } });
+  const toggleTheme = () => setTheme(current => { const next = current === "light" ? "dark" : "light"; try { localStorage.setItem("evelyn-theme", next); } catch {} return next; });
   const [category, setCategory] = useState("Todo");
   const [search, setSearch] = useState("");
   const [cart, setCart] = useState({});
@@ -46,14 +48,14 @@ function App() {
     ["¿Ofrecen entrega, recogida e instalación?","Sí. Podemos coordinar entrega y recogida, o puedes consultar la opción de recoger los artículos. La instalación está incluida según el servicio acordado."],
     ["¿Con cuánta anticipación debo reservar?","Recomendamos solicitar con la mayor anticipación posible. Todas las fechas están sujetas a disponibilidad y confirmación manual."]
   ];
-  return <div className="site-shell">
+  return <div className={"site-shell theme-" + theme}>
     <div className="announcement">Hacemos especiales los momentos que merecen recordarse <span>✦</span> Servicio en Maryland</div>
     <header className="header">
       <a className="brand" href="#inicio" aria-label="Evelyn Decoraciones, inicio"><span className="brand-mark">E<span>✦</span></span><span className="brand-name">EVELYN <b>DECORACIONES</b><small>DETALLES QUE HACEN LA DIFERENCIA</small></span></a>
       <nav className={menuOpen ? "nav nav-open" : "nav"}>
         <a href="#catalogo" onClick={()=>setMenuOpen(false)}>Catálogo</a><a href="#ocasiones" onClick={()=>setMenuOpen(false)}>Celebraciones</a><a href="#alquileres" onClick={()=>setMenuOpen(false)}>Alquileres</a><a href="#servicios" onClick={()=>setMenuOpen(false)}>Servicios</a><a href="#nosotros" onClick={()=>setMenuOpen(false)}>Nosotros</a><a href="#contacto" onClick={()=>setMenuOpen(false)}>Contacto</a>
       </nav>
-      <div className="header-actions"><button className="icon-button search-toggle" aria-label="Buscar" onClick={()=>document.getElementById("search").focus()}><Search size={19}/></button><button className="cart-button" onClick={()=>setCartOpen(true)}><ShoppingBag size={18}/> <span>Mi solicitud</span><b>{count}</b></button><button className="icon-button mobile-menu" aria-label="Abrir menú" onClick={()=>setMenuOpen(!menuOpen)}>{menuOpen?<X/>:<Menu/>}</button></div>
+      <div className="header-actions"><button className="icon-button theme-toggle" onClick={toggleTheme} aria-label={theme === "light" ? "Activar modo oscuro" : "Activar modo claro"} title={theme === "light" ? "Modo oscuro" : "Modo claro"}>{theme === "light" ? <Moon size={18}/> : <Sun size={18}/>}</button><button className="icon-button search-toggle" aria-label="Buscar" onClick={()=>document.getElementById("search").focus()}><Search size={19}/></button><button className="cart-button" onClick={()=>setCartOpen(true)}><ShoppingBag size={18}/> <span>Mi solicitud</span><b>{count}</b></button><button className="icon-button mobile-menu" aria-label="Abrir menú" onClick={()=>setMenuOpen(!menuOpen)}>{menuOpen?<X/>:<Menu/>}</button></div>
     </header>
     <main>
       <section className="hero" id="inicio">

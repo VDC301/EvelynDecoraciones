@@ -107,3 +107,16 @@
  .contact-card input,.contact-card select,.contact-card textarea,.request-form input,.request-form select,.request-form textarea{font-size:11px}
  .rental-heading>p{font-size:12px}
 }
+
+
+/* Selector de cantidad en cada artículo del catálogo */
+.product-quantity{display:flex;align-items:center;border:1px solid #d9ded7;background:#fff;height:38px}
+.product-quantity button{width:34px;height:36px;display:grid;place-items:center;border:0;background:transparent;color:#53685a;cursor:pointer}
+.product-quantity button:disabled{opacity:.35;cursor:not-allowed}
+.product-quantity input{width:42px;height:34px;padding:0 2px;text-align:center;border:0;border-left:1px solid #e9e6de;border-right:1px solid #e9e6de;background:transparent;color:#26352f;font:600 13px 'DM Sans',sans-serif;appearance:textfield;-moz-appearance:textfield}
+.product-quantity input::-webkit-inner-spin-button,.product-quantity input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.product-quantity button:hover:not(:disabled){background:#f1f3ef}
+.theme-dark .product-quantity{background:var(--surface);border-color:var(--border)}
+.theme-dark .product-quantity button{color:#c4d4c4}
+.theme-dark .product-quantity input{color:var(--text);border-color:var(--border)}
+@media(max-width:620px){.product-quantity{height:34px}.product-quantity button{width:29px;height:32px}.product-quantity input{width:34px;height:30px;font-size:12px}}

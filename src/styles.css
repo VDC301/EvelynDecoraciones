@@ -159,3 +159,33 @@
   .theme-dark .page-shell .page-nav{background:var(--surface);border-color:var(--border);box-shadow:0 12px 22px #0005}
   .theme-dark .page-shell .page-nav a{border-color:var(--border);color:var(--text)}
 }
+
+
+/* Controles de cantidad: botones +/- cuadrados y centrados en móvil. */
+@media(max-width:620px){
+  .product-quantity{height:36px;align-items:center;flex-shrink:0}
+  .product-quantity button{
+    box-sizing:border-box;
+    flex:0 0 36px;
+    width:36px;
+    min-width:36px;
+    height:36px;
+    padding:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    line-height:1;
+  }
+  .product-quantity button svg{display:block;flex:none}
+  .product-quantity input{
+    box-sizing:border-box;
+    flex:0 0 36px;
+    width:36px;
+    min-width:36px;
+    height:34px;
+    margin:0;
+    padding:0;
+    line-height:34px;
+    text-align:center;
+  }
+}

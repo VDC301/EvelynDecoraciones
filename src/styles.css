@@ -242,3 +242,24 @@
   line-height:34px;
   text-align:center;
 }
+
+
+/* Tarjetas de catálogo más amplias en móvil para que los controles de cantidad respiren. */
+@media(max-width:620px){
+  .product-grid{
+    grid-template-columns:minmax(0,1fr);
+    gap:16px;
+    max-width:460px;
+    margin-left:auto;
+    margin-right:auto;
+  }
+  .product-card{width:100%;min-width:0}
+  .product-art{height:185px}
+  .product-info{padding:17px 18px 16px}
+  .product-info h3{font-size:18px;min-height:0}
+  .product-info p{font-size:11px;min-height:0}
+  .product-bottom{gap:14px}
+  .product-bottom b{font-size:14px}
+  .product-bottom small{font-size:9px}
+  .product-bottom > .product-quantity{flex-shrink:0}
+}

@@ -142,3 +142,20 @@
 .page-shell .footer{margin-top:auto}
 @media(max-width:850px){.page-nav{gap:10px}.page-nav a{font-size:10px}}
 @media(max-width:620px){.page-shell .header{height:auto;min-height:72px;flex-wrap:wrap;padding:12px 16px}.page-nav{order:3;width:100%;overflow-x:auto;padding:12px 0 3px;gap:18px}.page-nav a{white-space:nowrap;font-size:11px}.page-shell .footer{gap:18px}.standalone-page{padding:70px 0;min-height:60vh}}
+
+
+/* Menú móvil uniforme para las páginas interiores, incluido Alquileres. */
+.page-shell .header{position:relative;z-index:20}
+.page-header-actions{display:flex;align-items:center;gap:8px}
+.page-mobile-menu{display:none}
+@media(max-width:620px){
+  .page-shell .header{height:72px;min-height:72px;flex-wrap:nowrap;padding:0 16px}
+  .page-header-actions{margin-left:auto;flex-shrink:0}
+  .page-mobile-menu{display:grid;place-items:center;width:40px;height:40px}
+  .page-shell .page-nav{display:none;position:absolute;top:100%;left:0;right:0;width:100%;order:initial;overflow:visible;padding:10px 18px 16px;gap:0;flex-direction:column;align-items:stretch;background:#fbfaf7;border-top:1px solid var(--line);border-bottom:1px solid var(--line);box-shadow:0 12px 22px #17231b18}
+  .page-shell .page-nav.nav-open{display:flex}
+  .page-shell .page-nav a{display:block;width:100%;padding:13px 8px;white-space:normal;font-size:14px;line-height:1.35;border-bottom:1px solid #e9e6de}
+  .page-shell .page-nav a:last-child{border-bottom:0}
+  .theme-dark .page-shell .page-nav{background:var(--surface);border-color:var(--border);box-shadow:0 12px 22px #0005}
+  .theme-dark .page-shell .page-nav a{border-color:var(--border);color:var(--text)}
+}

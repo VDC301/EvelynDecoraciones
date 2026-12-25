@@ -40,7 +40,29 @@ function HomePage() {
     if (!returnDate) { setNotice("Selecciona la fecha de devolución de los artículos."); return; }
     if (returnDate < eventDate) { setNotice("La fecha de devolución no puede ser anterior a la fecha del evento."); return; }
     if (!customer.name || !customer.email) { setNotice("Completa tu nombre y correo electrónico para continuar."); return; }
-    setNotice("Solicitud preparada para revisión manual: " + count + " artículo(s), evento " + eventDate + ", devolución " + returnDate + ", servicio: " + service + ". Esta demostración todavía no envía ni almacena pedidos.");
+    const recipient = "evelynpartydecoration@gmail.com";
+    const itemLines = products.filter(p => cart[p.id]).map(p => "- " + p.name + " x " + cart[p.id] + (p.price ? " ($" + (p.price * cart[p.id]).toFixed(2) + ")" : " (precio a cotizar)"));
+    const subject = "Solicitud de cotización - Evelyn Decoraciones";
+    const body = [
+      "Nueva solicitud de cotización",
+      "",
+      "Nombre: " + customer.name,
+      "Correo del cliente: " + customer.email,
+      "Teléfono: " + (customer.phone || "No indicado"),
+      "Ubicación del evento: " + (customer.location || "No indicada"),
+      "Fecha del evento: " + eventDate,
+      "Fecha de devolución: " + returnDate,
+      "Servicio: " + service,
+      "",
+      "Artículos solicitados:",
+      ...itemLines,
+      "",
+      "Subtotal estimado: $" + total.toFixed(2),
+      "",
+      "Detalles adicionales: " + (customer.details || "Ninguno")
+    ].join("\\n");
+    setNotice("Abriendo tu aplicación de correo para enviar la solicitud a " + recipient + ". Revisa el mensaje y pulsa Enviar.");
+    window.location.href = "mailto:" + recipient + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body);
   }
   const faqs = [
     ["¿Cómo funciona el alquiler?","Explora el catálogo, agrega los artículos y cantidades que necesitas y envía tu solicitud. Evelyn revisará la disponibilidad y te contactará para confirmar los detalles."],

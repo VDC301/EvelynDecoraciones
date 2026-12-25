@@ -23,6 +23,7 @@ function HomePage() {
   const [cartOpen, setCartOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [notice, setNotice] = useState("");
+  const [sending, setSending] = useState(false);
   const [eventDate, setEventDate] = useState("");
   const [returnDate, setReturnDate] = useState("");
   const [service, setService] = useState("Entrega e instalación");
@@ -34,35 +35,53 @@ function HomePage() {
   const add = id => setCart(old=>({...old,[id]:(old[id]||0)+1}));
   const change = (id,delta) => setCart(old=>({...old,[id]:Math.max(0,(old[id]||0)+delta)}));
   const updateCustomer = e => setCustomer(old=>({...old,[e.target.name]:e.target.value}));
-  function submitRequest() {
+  async function submitRequest() {
+    if (sending) return;
     if (!count) { setNotice("Agrega al menos un artículo a tu solicitud."); return; }
     if (!eventDate) { setNotice("Selecciona la fecha de tu evento."); return; }
     if (!returnDate) { setNotice("Selecciona la fecha de devolución de los artículos."); return; }
     if (returnDate < eventDate) { setNotice("La fecha de devolución no puede ser anterior a la fecha del evento."); return; }
-    if (!customer.name || !customer.email) { setNotice("Completa tu nombre y correo electrónico para continuar."); return; }
-    const recipient = "evelynpartydecoration@gmail.com";
-    const itemLines = products.filter(p => cart[p.id]).map(p => "- " + p.name + " x " + cart[p.id] + (p.price ? " ($" + (p.price * cart[p.id]).toFixed(2) + ")" : " (precio a cotizar)"));
-    const subject = "Solicitud de cotización - Evelyn Decoraciones";
-    const body = [
-      "Nueva solicitud de cotización",
-      "",
-      "Nombre: " + customer.name,
-      "Correo del cliente: " + customer.email,
-      "Teléfono: " + (customer.phone || "No indicado"),
-      "Ubicación del evento: " + (customer.location || "No indicada"),
-      "Fecha del evento: " + eventDate,
-      "Fecha de devolución: " + returnDate,
-      "Servicio: " + service,
-      "",
-      "Artículos solicitados:",
-      ...itemLines,
-      "",
-      "Subtotal estimado: $" + total.toFixed(2),
-      "",
-      "Detalles adicionales: " + (customer.details || "Ninguno")
-    ].join("\\n");
-    setNotice("Abriendo tu aplicación de correo para enviar la solicitud a " + recipient + ". Revisa el mensaje y pulsa Enviar.");
-    window.location.href = "mailto:" + recipient + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body);
+    if (!customer.name.trim() || !customer.email.trim()) { setNotice("Completa tu nombre y correo electrónico para continuar."); return; }
+
+    setSending(true);
+    setNotice("Enviando tu solicitud de cotización...");
+    try {
+      const response = await fetch("https://mhdajubpmgfuyxstaxix.supabase.co/functions/v1/quote-request", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "apikey": "sb_publishable_EgjCSlOumEqxrkEZXGPhQQ_Hv---WKS"
+        },
+        body: JSON.stringify({
+          name: customer.name,
+          email: customer.email,
+          phone: customer.phone,
+          location: customer.location,
+          eventDate,
+          returnDate,
+          service,
+          details: customer.details,
+          items: products.filter(p => cart[p.id]).map(p => ({
+            name: p.name,
+            quantity: cart[p.id],
+            price: p.price ?? null
+          }))
+        })
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.ok) {
+        throw new Error(result.error || "No se pudo enviar la solicitud. Inténtalo nuevamente.");
+      }
+      setNotice("¡Solicitud enviada! Recibimos tus datos y revisaremos disponibilidad. Por ahora, el aviso llega al correo de prueba del negocio.");
+      setCart({});
+      setCustomer({name:"",email:"",phone:"",location:"",details:""});
+      setEventDate("");
+      setReturnDate("");
+    } catch (error) {
+      setNotice(error.message || "Ocurrió un error al enviar. Inténtalo nuevamente.");
+    } finally {
+      setSending(false);
+    }
   }
   const faqs = [
     ["¿Cómo funciona el alquiler?","Explora el catálogo, agrega los artículos y cantidades que necesitas y envía tu solicitud. Evelyn revisará la disponibilidad y te contactará para confirmar los detalles."],
@@ -95,7 +114,7 @@ function HomePage() {
       <section className="contact-section" id="contacto"><div><div className="eyebrow">EMPECEMOS A PLANEAR</div><h2>Cuéntanos tu <em>idea.</em></h2><p>Comparte algunos detalles de tu celebración. Te ayudaremos a encontrar una opción adecuada.</p><div className="contact-detail"><MapPin size={17}/> Servicio en Maryland</div><div className="contact-detail"><Mail size={17}/> Información de contacto próximamente</div></div><form className="contact-card" onSubmit={e=>{e.preventDefault();setNotice("Gracias por tu interés. El formulario estará conectado cuando activemos el sistema de solicitudes.");}}><label>Nombre<input required placeholder="Tu nombre"/></label><label>Correo electrónico<input required type="email" placeholder="tu@correo.com"/></label><label>¿Qué tipo de evento estás planeando?<select><option>Selecciona una ocasión</option><option>Boda</option><option>Cumpleaños</option><option>Baby shower</option><option>Graduación</option><option>Otro evento</option></select></label><label>Cuéntanos un poco más<textarea rows="3" placeholder="Fecha aproximada, cantidad de invitados, ideas..."/></label><button className="primary-button" type="submit">Enviar consulta <ArrowRight size={16}/></button><small>Vista previa: el formulario todavía no envía mensajes.</small></form></section>
     </main>
     <footer className="footer" id="footer"><a className="brand footer-brand" href="#/"><span className="brand-mark">E<span>✦</span></span><span className="brand-name">EVELYN <b>DECORACIONES</b><small>DETALLES QUE HACEN LA DIFERENCIA</small></span></a><p>Creando espacios para celebrar los momentos importantes.</p><div className="footer-links"><a href="#/shop">Catálogo</a><a href="#/about">Nosotros</a><a href="#/faq">Preguntas frecuentes</a><a href="#/rental-policies">Políticas de alquiler</a><a href="#/contact">Contacto</a><a className="social-link google-link" href="https://share.google/h3ANVtRYDLWrL8Cb2" target="_blank" rel="noopener noreferrer"><span className="google-brand-icon" aria-hidden="true">G</span><span>Google · Perfil del negocio</span><ArrowRight size={13}/></a><a className="social-link facebook-link" href="https://www.facebook.com/DecoracionesEvelynB/" target="_blank" rel="noopener noreferrer"><Facebook size={17} aria-hidden="true"/><span>Facebook</span><ArrowRight size={13}/></a></div><small>© {new Date().getFullYear()} Evelyn Decoraciones. Todos los derechos reservados.</small></footer>
-    {cartOpen&&<div className="overlay" onMouseDown={e=>{if(e.target===e.currentTarget)setCartOpen(false);}}><aside className="cart-drawer"><div className="drawer-head"><div><span className="eyebrow">TU EVENTO COMIENZA AQUÍ</span><h2>Mi solicitud</h2></div><button className="icon-button" onClick={()=>setCartOpen(false)} aria-label="Cerrar"><X/></button></div><div className="drawer-items">{products.filter(p=>cart[p.id]).map(p=><div className="drawer-item" key={p.id}><div className={"mini-art "+p.tone}>{p.symbol}</div><div className="drawer-product"><b>{p.name}</b><small>{p.price?"$"+p.price.toFixed(2)+" "+p.unit:"Precio a consultar"}</small><div className="quantity"><button onClick={()=>change(p.id,-1)}><Minus size={13}/></button><span>{cart[p.id]}</span><button onClick={()=>add(p.id)}><Plus size={13}/></button></div></div></div>)}{count===0&&<div className="drawer-empty"><ShoppingBag size={32}/><b>Tu solicitud está vacía</b><p>Agrega artículos del catálogo para comenzar.</p></div>}</div><div className="request-form"><label>Fecha del evento<input type="date" value={eventDate} min={new Date().toISOString().slice(0,10)} onChange={e=>{setEventDate(e.target.value);if(returnDate&&returnDate<e.target.value)setReturnDate("");}}/></label><label>Fecha de devolución<input type="date" value={returnDate} min={eventDate||new Date().toISOString().slice(0,10)} onChange={e=>setReturnDate(e.target.value)}/></label><label>Servicio<select value={service} onChange={e=>setService(e.target.value)}><option>Entrega e instalación</option><option>Recogida por el cliente</option><option>Entrega y recogida</option></select></label><label>Nombre<input name="name" value={customer.name} onChange={updateCustomer} placeholder="Nombre y apellido"/></label><label>Correo electrónico<input name="email" type="email" value={customer.email} onChange={updateCustomer} placeholder="tu@correo.com"/></label><label>Teléfono (opcional)<input name="phone" value={customer.phone} onChange={updateCustomer} placeholder="(000) 000-0000"/></label><label>Ciudad o código postal<input name="location" value={customer.location} onChange={updateCustomer} placeholder="Ubicación del evento"/></label><label>Detalles adicionales<textarea name="details" rows="2" value={customer.details} onChange={updateCustomer} placeholder="Cuéntanos sobre tu evento..."/></label><div className="estimate"><span>Subtotal estimado</span><b>${total.toFixed(2)}</b></div><small className="deposit-note">Se requiere depósito de seguridad. El monto se confirma durante la revisión manual. Los precios son ilustrativos.</small><button className="primary-button submit-button" onClick={submitRequest}>Enviar solicitud para revisión <ArrowRight size={17}/></button>{notice&&<p className="notice">{notice}</p>}<small className="demo-warning">Demostración: los pedidos no se envían ni se guardan todavía.</small></div></aside></div>}
+    {cartOpen&&<div className="overlay" onMouseDown={e=>{if(e.target===e.currentTarget)setCartOpen(false);}}><aside className="cart-drawer"><div className="drawer-head"><div><span className="eyebrow">TU EVENTO COMIENZA AQUÍ</span><h2>Mi solicitud</h2></div><button className="icon-button" onClick={()=>setCartOpen(false)} aria-label="Cerrar"><X/></button></div><div className="drawer-items">{products.filter(p=>cart[p.id]).map(p=><div className="drawer-item" key={p.id}><div className={"mini-art "+p.tone}>{p.symbol}</div><div className="drawer-product"><b>{p.name}</b><small>{p.price?"$"+p.price.toFixed(2)+" "+p.unit:"Precio a consultar"}</small><div className="quantity"><button onClick={()=>change(p.id,-1)}><Minus size={13}/></button><span>{cart[p.id]}</span><button onClick={()=>add(p.id)}><Plus size={13}/></button></div></div></div>)}{count===0&&<div className="drawer-empty"><ShoppingBag size={32}/><b>Tu solicitud está vacía</b><p>Agrega artículos del catálogo para comenzar.</p></div>}</div><div className="request-form"><label>Fecha del evento<input type="date" value={eventDate} min={new Date().toISOString().slice(0,10)} onChange={e=>{setEventDate(e.target.value);if(returnDate&&returnDate<e.target.value)setReturnDate("");}}/></label><label>Fecha de devolución<input type="date" value={returnDate} min={eventDate||new Date().toISOString().slice(0,10)} onChange={e=>setReturnDate(e.target.value)}/></label><label>Servicio<select value={service} onChange={e=>setService(e.target.value)}><option>Entrega e instalación</option><option>Recogida por el cliente</option><option>Entrega y recogida</option></select></label><label>Nombre<input name="name" value={customer.name} onChange={updateCustomer} placeholder="Nombre y apellido"/></label><label>Correo electrónico<input name="email" type="email" value={customer.email} onChange={updateCustomer} placeholder="tu@correo.com"/></label><label>Teléfono (opcional)<input name="phone" value={customer.phone} onChange={updateCustomer} placeholder="(000) 000-0000"/></label><label>Ciudad o código postal<input name="location" value={customer.location} onChange={updateCustomer} placeholder="Ubicación del evento"/></label><label>Detalles adicionales<textarea name="details" rows="2" value={customer.details} onChange={updateCustomer} placeholder="Cuéntanos sobre tu evento..."/></label><div className="estimate"><span>Subtotal estimado</span><b>${total.toFixed(2)}</b></div><small className="deposit-note">Se requiere depósito de seguridad. El monto se confirma durante la revisión manual. Los precios son ilustrativos.</small><button className="primary-button submit-button" onClick={submitRequest} disabled={sending}>{sending ? "Enviando..." : "Enviar solicitud para revisión"} <ArrowRight size={17}/></button>{notice&&<p className="notice">{notice}</p>}<small className="demo-warning">Las solicitudes se envían al correo de prueba del negocio mientras se completa la verificación del dominio.</small></div></aside></div>}
   </div>;
 }
 

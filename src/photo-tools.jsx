@@ -29,7 +29,7 @@ const products = [
   {id:5,name:"Silla para evento"},{id:6,name:"Paquete celebración"}
 ];
 const photoUrl = path => supabase.storage.from(PHOTO_BUCKET).getPublicUrl(path).data.publicUrl;
-const formatPriceInput = value => { const cleaned=String(value).replace(/[^\\d.]/g,""); const parts=cleaned.split("."); const integer=parts.shift()||""; const decimals=parts.join("").slice(0,2); const grouped=integer.replace(/\\B(?=(\\d{3})+(?!\\d))/g,","); return cleaned.includes(".")?grouped+"."+decimals:grouped; };
+const formatPriceInput = value => { const cleaned=String(value).replace(/[^0-9.]/g,""); const parts=cleaned.split("."); const integer=parts.shift()||""; const decimals=parts.join("").slice(0,2); const grouped=integer.replace(/([0-9])(?=([0-9]{3})+$)/g,"$1,"); return cleaned.includes(".")?grouped+"."+decimals:grouped; };
 const parsePriceInput = value => Number(String(value).replace(/,/g,""));
 
 export function GalleryPhotos() {

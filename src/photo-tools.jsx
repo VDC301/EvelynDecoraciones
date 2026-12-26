@@ -71,18 +71,9 @@ export function PhotoAdminPage() {
         return;
       }
       if(action==="verifyAndReset"){
-        const {data:loginData,error:loginError}=await supabase.auth.signInWithPassword({email:OWNER_EMAIL,password:newPassword});
-        if(loginError){
-          setRecoveryMode(false);setShowPasswordForm(false);
-          setNewPassword("");setConfirmPassword("");setVerificationCode("");
-          setNotice("La contraseña se actualizó. Inicia sesión con tu nueva contraseña.");
-          return;
-        }
-        setSession(loginData.session);
-        setLoginPassword("");setNewPassword("");setConfirmPassword("");setVerificationCode("");
         setRecoveryMode(false);setShowPasswordForm(false);
-        setNotice("Contraseña actualizada. Sesión iniciada.");
-        await loadPhotos();
+        setLoginPassword("");setNewPassword("");setConfirmPassword("");setVerificationCode("");
+        setNotice("Contraseña actualizada. Ya puedes iniciar sesión con tu nueva contraseña.");
       }
     };
     window.addEventListener("message",onRecoveryMessage);

@@ -29,6 +29,8 @@ const products = [
   {id:5,name:"Silla para evento"},{id:6,name:"Paquete celebración"}
 ];
 const photoUrl = path => supabase.storage.from(PHOTO_BUCKET).getPublicUrl(path).data.publicUrl;
+const formatPriceInput = value => { const cleaned=String(value).replace(/[^\\d.]/g,""); const parts=cleaned.split("."); const integer=parts.shift()||""; const decimals=parts.join("").slice(0,2); const grouped=integer.replace(/\\B(?=(\\d{3})+(?!\\d))/g,","); return cleaned.includes(".")?grouped+"."+decimals:grouped; };
+const parsePriceInput = value => Number(String(value).replace(/,/g,""));
 
 export function GalleryPhotos() {
   const [photos,setPhotos] = useState([]);
@@ -134,11 +136,11 @@ export function PhotoAdminPage() {
     if(!files.length){setNotice("Selecciona al menos una fotografía.");return;}
     if(files.some(f=>!f.type.startsWith("image/")||f.size>10*1024*1024)){setNotice("Usa imágenes de hasta 10 MB cada una.");return;}
     if(section==="package" && !packageName.trim()){setNotice("Escribe el nombre de este paquete.");return;}
-    if(section==="package" && packagePrice.trim()!=="" && (!Number.isFinite(Number(packagePrice)) || Number(packagePrice)<0)){setNotice("Escribe un precio válido para el paquete o deja el campo vacío.");return;}
+    if(section==="package" && packagePrice.trim()!=="" && (!Number.isFinite(parsePriceInput(packagePrice)) || parsePriceInput(packagePrice)<0)){setNotice("Escribe un precio válido para el paquete o deja el campo vacío.");return;}
     setBusy(true);setNotice("Subiendo fotografías...");
     let done=0, packageId=null;
     if(section==="package"){
-      const {data:created,error:createError}=await supabase.from("catalog_packages").insert({name:packageName.trim(),price:packagePrice.trim()===""?null:Number(packagePrice)}).select("id").single();
+      const {data:created,error:createError}=await supabase.from("catalog_packages").insert({name:packageName.trim(),price:packagePrice.trim()===""?null:parsePriceInput(packagePrice)}).select("id").single();
       if(createError){setNotice("No se pudo crear el paquete: "+createError.message);setBusy(false);return;}
       packageId=created.id;
     }
@@ -188,7 +190,7 @@ export function PhotoAdminPage() {
       <form className="photo-upload-card" onSubmit={uploadPhotos}>
         <div className="photo-section-switch"><button type="button" className={section==="product"?"active":""} onClick={()=>setSection("product")}>Artículos del catálogo</button><button type="button" className={section==="package"?"active":""} onClick={()=>setSection("package")}>Crear paquete</button><button type="button" className={section==="gallery"?"active":""} onClick={()=>setSection("gallery")}>Galería general</button></div>
         {section==="product"&&<label>Artículo<select value={productId} onChange={e=>setProductId(e.target.value)}>{products.filter(p=>p.id!==6).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>}
-        {section==="package"&&<><label>Nombre del paquete<input value={packageName} onChange={e=>setPackageName(e.target.value)} placeholder="Ej. Boda elegante" required/></label><label>Precio del paquete (USD)<input type="number" min="0" step="0.01" inputMode="decimal" value={packagePrice} onChange={e=>setPackagePrice(e.target.value)} placeholder="Ej. 350.00"/><small>Este precio corresponde únicamente a este paquete. Déjalo vacío para mostrar “A consultar”.</small></label></>}
+        {section==="package"&&<><label>Nombre del paquete<input value={packageName} onChange={e=>setPackageName(e.target.value)} placeholder="Ej. Boda elegante" required/></label><label>Precio del paquete (USD)<input type="text" inputMode="decimal" value={packagePrice} onChange={e=>setPackagePrice(formatPriceInput(e.target.value))} placeholder="Ej. 1,350.00"/><small>Este precio corresponde únicamente a este paquete. Déjalo vacío para mostrar “A consultar”.</small></label></>}
         <label>Descripción de las fotografías (opcional)<input value={description} onChange={e=>setDescription(e.target.value)} placeholder="Ej. Decoración para boda en tonos crema"/></label>
         <label className="photo-file-picker"><Upload size={20}/><b>Seleccionar fotografías</b><span>iPhone, iPad o computadora · JPG, PNG, WebP o HEIC · Máximo 10 MB por imagen</span><input type="file" accept="image/*" multiple onChange={e=>setFiles(Array.from(e.target.files||[]))}/></label>
         {files.length>0&&<div className="photo-selected-list"><b>{files.length} {files.length===1?"fotografía seleccionada":"fotografías seleccionadas"}</b>{files.map(f=><span key={f.name+f.lastModified}>{f.name}</span>)}</div>}

@@ -116,8 +116,9 @@ export function PhotoAdminPage() {
     document.body.appendChild(form);
     setBusy(action!=="requestCode");setNotice(action==="requestCode"?"Solicitud enviada. Revisa tu correo para obtener el código.":"Procesando solicitud segura...");
     if(action==="requestCode"){setRecoveryMode(true);setRecoveryStep("verify");}
-    form.submit();
+    try{form.submit();}catch(error){recoveryNonceRef.current="";recoveryActionRef.current="";setBusy(false);setNotice("No se pudo enviar la solicitud. Inténtalo de nuevo.");form.remove();return;}
     window.setTimeout(()=>form.remove(),3000);
+    window.setTimeout(()=>{if(recoveryNonceRef.current===nonce){recoveryNonceRef.current="";recoveryActionRef.current="";setBusy(false);setNotice("El servicio de recuperación no respondió. Puedes solicitar otro código e intentarlo nuevamente. Si ya enviaste el código y la contraseña, no repitas el proceso hasta comprobar si la contraseña nueva funciona.");}},45000);
   }
   function requestPasswordReset(){
     setRecoveryMode(true);setRecoveryStep("request");setNotice("");

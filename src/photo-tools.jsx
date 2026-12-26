@@ -69,6 +69,14 @@ export function PhotoAdminPage() {
     else{setSession(data.session);setLoginPassword("");await loadPhotos();}
     setBusy(false);
   }
+  async function requestPasswordReset(){
+    setBusy(true);setNotice("");
+    const redirectTo=window.location.origin+window.location.pathname+"?admin=1";
+    const {error}=await supabase.auth.resetPasswordForEmail(OWNER_EMAIL,{redirectTo});
+    if(error)setNotice("No se pudo enviar el correo de recuperación: "+error.message);
+    else setNotice("Si el servicio permite el envío, recibirás un correo para verificar que eres la persona propietaria. Abre el enlace en este mismo dispositivo y crea tu contraseña aquí.");
+    setBusy(false);
+  }
   async function updatePassword(e){
     e.preventDefault();setNotice("");
     if(newPassword.length<8){setNotice("La contraseña debe tener al menos 8 caracteres.");return;}
@@ -115,8 +123,8 @@ export function PhotoAdminPage() {
     </main></div>;
   if(!session)return <div className="site-shell page-shell">
     <header className="header photo-admin-header"><a className="brand" href="#/"><span className="brand-mark">E<span>✦</span></span><span className="brand-name">EVELYN <b>DECORACIONES</b><small>ADMINISTRACIÓN DE FOTOGRAFÍAS</small></span></a><a className="text-button" href="#/">Volver al sitio</a></header>
-    <main className="photo-admin-wrap"><div className="eyebrow">ACCESO PRIVADO</div><h1>Administrar fotografías</h1><p>Inicia sesión con la contraseña de la cuenta autorizada. No se envían correos para entrar.</p>
-      <form className="photo-login-card" onSubmit={e=>{e.preventDefault();signIn();}}><div className="photo-login-icon"><ImagePlus size={26}/></div><b>{OWNER_EMAIL}</b><label>Contraseña<input type="password" autoComplete="current-password" value={loginPassword} onChange={e=>setLoginPassword(e.target.value)} required/></label><button className="primary-button" type="submit" disabled={busy}>{busy?"Ingresando...":"Iniciar sesión"} <ArrowRight size={16}/></button>{notice&&<p className="notice">{notice}</p>}</form>
+    <main className="photo-admin-wrap"><div className="eyebrow">ACCESO PRIVADO</div><h1>Administrar fotografías</h1><p>Inicia sesión con la contraseña de la cuenta autorizada. Si todavía no tienes una, puedes iniciar la recuperación desde aquí; verificaremos tu correo antes de permitirte crearla.</p>
+      <form className="photo-login-card" onSubmit={e=>{e.preventDefault();signIn();}}><div className="photo-login-icon"><ImagePlus size={26}/></div><b>{OWNER_EMAIL}</b><label>Contraseña<input type="password" autoComplete="current-password" value={loginPassword} onChange={e=>setLoginPassword(e.target.value)} required/></label><button className="primary-button" type="submit" disabled={busy}>{busy?"Ingresando...":"Iniciar sesión"} <ArrowRight size={16}/></button><button className="text-button" type="button" onClick={requestPasswordReset} disabled={busy}>Crear o recuperar contraseña</button>{notice&&<p className="notice">{notice}</p>}</form>
     </main></div>;
   return <div className="site-shell page-shell">
     <header className="header photo-admin-header"><a className="brand" href="#/"><span className="brand-mark">E<span>✦</span></span><span className="brand-name">EVELYN <b>DECORACIONES</b><small>ADMINISTRACIÓN DE FOTOGRAFÍAS</small></span></a><div className="photo-admin-head-actions"><span>{OWNER_EMAIL}</span><button className="text-button" onClick={()=>{setShowPasswordForm(true);setNotice("");}}>Cambiar contraseña</button><button className="icon-button" onClick={()=>supabase.auth.signOut()} aria-label="Cerrar sesión"><LogOut size={18}/></button></div></header>

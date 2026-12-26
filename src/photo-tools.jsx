@@ -115,6 +115,7 @@ export function PhotoAdminPage() {
     });
     document.body.appendChild(form);
     setBusy(true);setNotice("Procesando solicitud segura...");
+    if(action==="requestCode"){setRecoveryMode(true);setRecoveryStep("verify");}
     form.submit();
     window.setTimeout(()=>form.remove(),3000);
   }

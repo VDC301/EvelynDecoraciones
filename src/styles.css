@@ -351,3 +351,35 @@
 .package-edit-form textarea,.photo-upload-card textarea{width:100%;min-height:86px;resize:vertical;border:1px solid var(--line,#dedbd2);border-radius:10px;padding:11px 12px;font:inherit;color:inherit;background:#fff}
 .package-edit-form label,.photo-upload-card label{min-width:0}
 .package-edit-photos .photo-file-picker{margin-top:4px}
+
+
+/* Editor de paquetes: descripción y fotografías siempre visibles y a todo el ancho. */
+.package-edit-form > label:nth-child(2),
+.package-edit-form > .package-edit-photos {
+  grid-column: 1 / -1;
+}
+.package-edit-form .package-edit-photos {
+  width: 100%;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #e9e6de;
+  border-radius: 10px;
+  background: #faf9f5;
+}
+.package-edit-form .package-edit-photo-grid {
+  width: 100%;
+}
+.package-edit-form .photo-file-picker {
+  display: flex !important;
+  width: 100%;
+  min-height: 120px;
+  margin-top: 8px;
+}
+.package-edit-form .photo-file-picker input[type="file"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}

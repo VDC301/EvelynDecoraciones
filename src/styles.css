@@ -263,3 +263,50 @@
   .product-bottom small{font-size:9px}
   .product-bottom > .product-quantity{flex-shrink:0}
 }
+
+
+/* Administración segura de fotografías y galería dinámica */
+.product-photo-grid{position:absolute;inset:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:2px;z-index:1}
+.product-photo-grid.single{grid-template-columns:1fr;grid-template-rows:1fr}
+.product-photo-grid img{width:100%;height:100%;min-width:0;min-height:0;object-fit:cover}
+.product-photo-count{position:absolute;right:12px;bottom:12px;z-index:2;background:#26352fcc;color:#fff;padding:6px 9px;font-size:10px}
+.gallery-photo-section{margin:42px 0 8px}
+.gallery-photo-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.gallery-photo-card{margin:0;overflow:hidden;background:#f1eee7;aspect-ratio:4/3}
+.gallery-photo-card img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .35s}
+.gallery-photo-card:hover img{transform:scale(1.035)}
+.gallery-empty{min-height:150px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;color:#81877f;border:1px dashed #d9d4c8;text-align:center;padding:25px}
+.gallery-empty p,.gallery-loading{font-size:12px;color:#81877f}
+.photo-admin-wrap{width:min(960px,calc(100% - 40px));margin:0 auto;padding:70px 0 90px;min-height:70vh}
+.photo-admin-wrap h1{font:500 clamp(38px,6vw,58px)/1.1 'Playfair Display',serif;margin:15px 0}
+.photo-admin-wrap>p{color:#81877f;font-size:13px;line-height:1.8;max-width:650px}
+.photo-admin-header{gap:15px}
+.photo-admin-head-actions{display:flex;align-items:center;gap:12px;font-size:10px;color:#81877f}
+.photo-login-card,.photo-upload-card{background:#fff;border:1px solid #e9e6de;padding:26px;display:grid;gap:17px;margin-top:28px}
+.photo-login-card{max-width:480px}
+.photo-login-card>b{font-size:13px}
+.photo-login-icon{width:52px;height:52px;display:grid;place-items:center;background:#f1eee7;color:#53685a;border-radius:50%}
+.photo-login-card .primary-button,.photo-upload-card>.primary-button{width:max-content}
+.photo-upload-card label{display:grid;gap:8px;font-size:11px;color:#69736b}
+.photo-upload-card input:not([type=file]),.photo-upload-card select{width:100%;border:1px solid #e0ded6;background:#fff;padding:12px;color:#26352f;font:inherit;font-size:12px}
+.photo-section-switch{display:flex;gap:8px;flex-wrap:wrap}
+.photo-section-switch button{border:1px solid #deded5;background:transparent;padding:10px 14px;font-size:11px;color:#69736b;cursor:pointer}
+.photo-section-switch button.active{background:#53685a;color:#fff;border-color:#53685a}
+.photo-file-picker{position:relative;min-height:135px;border:1px dashed #bdb8aa;background:#faf9f5;display:flex!important;align-items:center;justify-content:center;flex-direction:column;gap:9px!important;padding:20px;text-align:center;cursor:pointer;color:#53685a!important}
+.photo-file-picker span{font-size:10px;color:#81877f}
+.photo-file-picker input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.photo-selected-list{display:grid;gap:6px;font-size:11px;color:#53685a}
+.photo-selected-list span{font-size:10px;color:#81877f}
+.photo-admin-library{margin-top:45px}
+.photo-admin-library-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.photo-admin-library-head h2{font:500 27px 'Playfair Display',serif}
+.photo-admin-library-head span{font-size:10px;color:#81877f}
+.photo-admin-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
+.photo-admin-item{background:#fff;border:1px solid #e9e6de;min-width:0}
+.photo-admin-item img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#f1eee7}
+.photo-admin-item>div{padding:12px;display:grid;gap:7px}
+.photo-admin-item b{font-size:11px}
+.photo-admin-item small{font-size:10px;color:#81877f;overflow-wrap:anywhere}
+.photo-delete-button{justify-self:start;display:flex;align-items:center;gap:6px;border:0;background:transparent;color:#9a514b;padding:6px 0;font-size:10px;cursor:pointer}
+@media(max-width:700px){.gallery-photo-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.photo-admin-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.photo-admin-wrap{padding:48px 0 70px}.photo-upload-card,.photo-login-card{padding:18px}.photo-admin-head-actions>span{display:none}}
+@media(max-width:420px){.gallery-photo-grid,.photo-admin-grid{grid-template-columns:1fr}.photo-admin-header .brand-name{font-size:10px}}

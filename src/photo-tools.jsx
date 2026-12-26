@@ -59,6 +59,9 @@ export function PhotoAdminPage() {
   const [packagePrice,setPackagePrice] = useState("");
   const [packageName,setPackageName] = useState("");
   const [savedPackages,setSavedPackages] = useState([]);
+  const [editingPackageId,setEditingPackageId] = useState(null);
+  const [editingPackageName,setEditingPackageName] = useState("");
+  const [editingPackagePrice,setEditingPackagePrice] = useState("");
   async function loadPhotos(){
     const [{data,error},{data:packageData}] = await Promise.all([
       supabase.from("site_images").select("id,section,product_id,package_id,alt_text,storage_path,created_at").order("created_at",{ascending:false}),
@@ -158,6 +161,31 @@ export function PhotoAdminPage() {
     setFiles([]);setDescription("");setPackageName("");setPackagePrice("");e.target.reset();await loadPhotos();
     setNotice(section==="package"?"Paquete «"+packageName.trim()+"» publicado con "+done+" "+(done===1?"fotografía.":"fotografías.") : done+(done===1?" fotografía guardada.":" fotografías guardadas."));setBusy(false);
   }
+  function startEditPackage(pkg){
+    setEditingPackageId(pkg.id);setEditingPackageName(pkg.name);setEditingPackagePrice(pkg.price==null?"":formatPriceInput(String(pkg.price)));
+    setNotice("");
+  }
+  async function savePackageChanges(id){
+    if(!editingPackageName.trim()){setNotice("Escribe el nombre del paquete.");return;}
+    if(editingPackagePrice.trim()!==""&&(!Number.isFinite(parsePriceInput(editingPackagePrice))||parsePriceInput(editingPackagePrice)<0)){setNotice("Escribe un precio válido o deja el campo vacío.");return;}
+    setBusy(true);setNotice("Guardando cambios del paquete...");
+    const {error}=await supabase.from("catalog_packages").update({name:editingPackageName.trim(),price:editingPackagePrice.trim()===""?null:parsePriceInput(editingPackagePrice)}).eq("id",id);
+    if(error){setNotice("No se pudo actualizar el paquete: "+error.message);setBusy(false);return;}
+    setEditingPackageId(null);await loadPhotos();setNotice("Paquete actualizado. Los cambios también se reflejarán en el catálogo público.");setBusy(false);
+  }
+  async function deletePackage(pkg){
+    if(!window.confirm("¿Eliminar el paquete «"+pkg.name+"» del catálogo público y de Administración? También se eliminarán todas sus fotografías. Esta acción no se puede deshacer."))return;
+    setBusy(true);setNotice("Eliminando paquete y fotografías...");
+    const linked=photos.filter(photo=>String(photo.package_id)===String(pkg.id));
+    const {error:rowsError}=await supabase.from("site_images").delete().eq("package_id",pkg.id);
+    if(rowsError){setNotice("No se pudieron eliminar las fotografías del paquete: "+rowsError.message);setBusy(false);return;}
+    const {error:packageError}=await supabase.from("catalog_packages").delete().eq("id",pkg.id);
+    if(packageError){setNotice("No se pudo eliminar el paquete: "+packageError.message);setBusy(false);await loadPhotos();return;}
+    let storageWarning="";
+    if(linked.length){const {error:storageError}=await supabase.storage.from(PHOTO_BUCKET).remove(linked.map(photo=>photo.storage_path));if(storageError)storageWarning=" El paquete ya no aparece en el sitio, pero algunas imágenes podrían permanecer almacenadas.";}
+    if(editingPackageId===pkg.id)setEditingPackageId(null);
+    await loadPhotos();setNotice("Paquete eliminado de Administración y del catálogo público."+storageWarning);setBusy(false);
+  }
   async function deletePhoto(p){
     if(!window.confirm("¿Quieres eliminar esta fotografía?"))return;
     setBusy(true);
@@ -196,6 +224,9 @@ export function PhotoAdminPage() {
         {files.length>0&&<div className="photo-selected-list"><b>{files.length} {files.length===1?"fotografía seleccionada":"fotografías seleccionadas"}</b>{files.map(f=><span key={f.name+f.lastModified}>{f.name}</span>)}</div>}
         <button className="primary-button" type="submit" disabled={busy||!files.length}>{busy?"Guardando...":"Subir fotografías"} <ArrowRight size={16}/></button>{notice&&<p className="notice">{notice}</p>}
       </form>
+      <section className="photo-admin-library package-admin-library"><div className="photo-admin-library-head"><h2>Administrar paquetes</h2><span>{savedPackages.length} {savedPackages.length===1?"paquete":"paquetes"}</span></div>
+        {!savedPackages.length?<p className="gallery-loading">No hay paquetes creados. Cuando publiques uno, aparecerá aquí y en el catálogo público.</p>:<div className="package-admin-list">{savedPackages.map(pkg=>{const photoCount=photos.filter(photo=>String(photo.package_id)===String(pkg.id)).length;return <article className="package-admin-row" key={pkg.id}>{editingPackageId===pkg.id?<div className="package-edit-form"><label>Nombre del paquete<input value={editingPackageName} onChange={e=>setEditingPackageName(e.target.value)}/></label><label>Precio (USD)<input type="text" inputMode="decimal" value={editingPackagePrice} onChange={e=>setEditingPackagePrice(formatPriceInput(e.target.value))} placeholder="Vacío = A consultar"/></label><div className="package-admin-actions"><button type="button" className="package-save-button" onClick={()=>savePackageChanges(pkg.id)} disabled={busy}>Guardar cambios</button><button type="button" className="package-cancel-button" onClick={()=>setEditingPackageId(null)} disabled={busy}>Cancelar</button></div></div>:<><div className="package-admin-details"><b>{pkg.name}</b><span>{pkg.price==null?"A consultar":"$"+formatPriceInput(Number(pkg.price).toFixed(2))}</span><small>{photoCount} {photoCount===1?"fotografía":"fotografías"} · Este paquete se muestra por separado en el catálogo.</small></div><div className="package-admin-actions"><button type="button" className="package-edit-button" onClick={()=>startEditPackage(pkg)} disabled={busy}>Editar</button><button type="button" className="photo-delete-button" onClick={()=>deletePackage(pkg)} disabled={busy}><Trash2 size={14}/> Eliminar paquete</button></div></>}</article>;})}</div>}
+      </section>
       <section className="photo-admin-library"><div className="photo-admin-library-head"><h2>Fotografías guardadas</h2><span>{photos.length} en total</span></div>
         {!photos.length?<p className="gallery-loading">Todavía no has agregado fotografías.</p>:<div className="photo-admin-grid">{photos.map(p=>{const product=products.find(x=>String(x.id)===String(p.product_id));const packageInfo=savedPackages.find(x=>String(x.id)===String(p.package_id));return <article className="photo-admin-item" key={p.id}><img src={p.url} alt={p.alt_text||"Fotografía guardada"}/><div><b>{p.section==="gallery"?"Galería general":packageInfo?.name||product?.name||"Artículo"}</b><small>{p.alt_text}</small><button type="button" className="photo-delete-button" onClick={()=>deletePhoto(p)} disabled={busy}><Trash2 size={14}/> Eliminar</button></div></article>;})}</div>}
       </section>

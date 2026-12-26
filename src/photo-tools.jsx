@@ -136,6 +136,7 @@ export function PhotoAdminPage() {
     e.preventDefault();
     if(!files.length){setNotice("Selecciona al menos una fotografía.");return;}
     if(files.some(f=>!f.type.startsWith("image/")||f.size>10*1024*1024)){setNotice("Usa imágenes de hasta 10 MB cada una.");return;}
+    if(section==="product" && productId==="6" && packagePrice.trim()!=="" && (!Number.isFinite(Number(packagePrice)) || Number(packagePrice)<0)){setNotice("Escribe un precio válido para el paquete o deja el campo vacío.");return;}
     setBusy(true);setNotice("Subiendo fotografías...");
     let done=0;
     for(const file of files){

@@ -125,7 +125,7 @@ function HomePage() {
 
 const pageContent = {
   shop: {title:"Catálogo de alquiler", eyebrow:"ENCUENTRA LOS DETALLES", intro:"Explora nuestras opciones de decoración y alquiler para tu próxima celebración.", body:"Consulta los artículos disponibles y prepara una solicitud con las cantidades y fechas de tu evento.", links:[["Inicio","#/"],["Solicitar una cotización","#/reservations"]]},
-  about: {title:"Sobre Evelyn Decoraciones",eyebrow:"NUESTRA HISTORIA",intro:"Detalles que hacen la diferencia.",body:"Creemos que cada celebración merece un ambiente especial. Ofrecemos opciones de decoración y alquiler con atención cercana y coordinación personalizada en Maryland.",links:[["Ver catálogo","#/shop"],["Contáctanos","#/contact"]]},
+  about: {title:"Sobre Evelyn Decoraciones",eyebrow:"NUESTRA HISTORIA",intro:"Detalles que hacen la diferencia.",body:"Creemos que cada celebración merece un ambiente especial. Ofrecemos opciones de decoración y alquiler con atención cercana y coordinación personalizada en Maryland.",links:[["Ver catálogo","#/shop"],["Contáctanos","#/contact"],["Administración","#/admin"]]},
   contact: {title:"Hablemos de tu evento",eyebrow:"ESTAMOS PARA AYUDARTE",intro:"Cuéntanos qué estás planeando.",body:"Atendemos eventos en Maryland. Comparte los detalles de tu celebración y podremos orientarte sobre artículos, servicios y próximos pasos. La información de contacto directo se publicará cuando sea confirmada por el negocio.",links:[["Ver catálogo","#/shop"],["Preparar solicitud","#/reservations"]]},
   gallery: {title:"Galería de celebraciones",eyebrow:"INSPIRACIÓN REAL",intro:"Nuestro trabajo, contado en imágenes.",body:"Fotografías originales de nuestros montajes, celebraciones y detalles.",links:[["Ver catálogo","#/shop"],["Contáctanos","#/contact"]]},
   admin: {title:"Administrar fotografías",eyebrow:"PANEL PRIVADO",intro:"Administra las imágenes de tu negocio.",body:"",links:[]},
@@ -139,6 +139,7 @@ function App(){
  const [menuOpen,setMenuOpen]=useState(false);
  const readRoute=()=>{if(new URLSearchParams(window.location.search).get("admin")==="1"||window.location.hash.includes("type=recovery")||window.location.hash.includes("access_token="))return "admin";const value=location.hash.replace(/^#\/?/,"");return pageContent[value]?value:""};
  const [route,setRoute]=useState(readRoute);
+ React.useEffect(()=>{document.title=route==="admin"?"Administración | Evelyn Decoraciones":route?`${pageContent[route]?.title||"Evelyn Decoraciones"} | Evelyn Decoraciones`:"Evelyn Decoraciones | Alquiler y decoración para eventos en Maryland";},[route]);
  React.useEffect(()=>{const update=()=>setRoute(readRoute());window.addEventListener("hashchange",update);return()=>window.removeEventListener("hashchange",update)},[]);
  if(!route)return <HomePage/>;
  if(route==="shop"){return <><HomePage/><ScrollToCatalog/></>;}

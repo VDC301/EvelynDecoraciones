@@ -32,7 +32,7 @@ export function GalleryPhotos() {
 
 export function PhotoAdminPage() {
   const [session,setSession] = useState(null), [ready,setReady] = useState(false);
-  const [recoveryMode,setRecoveryMode] = useState(false);
+  const [recoveryMode,setRecoveryMode] = useState(false), [showPasswordForm,setShowPasswordForm] = useState(false);
   const [loginPassword,setLoginPassword] = useState("");
   const [newPassword,setNewPassword] = useState(""), [confirmPassword,setConfirmPassword] = useState("");
   const [notice,setNotice] = useState(""), [section,setSection] = useState("product");
@@ -76,7 +76,7 @@ export function PhotoAdminPage() {
     setBusy(true);
     const {error}=await supabase.auth.updateUser({password:newPassword});
     if(error)setNotice("No se pudo guardar la contraseña: "+error.message);
-    else{setRecoveryMode(false);setNewPassword("");setConfirmPassword("");setNotice("Contraseña actualizada. Ya puedes entrar con tu correo y contraseña.");}
+    else{setRecoveryMode(false);setShowPasswordForm(false);setNewPassword("");setConfirmPassword("");setNotice("Contraseña actualizada. Ya puedes entrar con tu correo y contraseña.");}
     setBusy(false);
   }
   async function uploadPhotos(e){
@@ -108,9 +108,9 @@ export function PhotoAdminPage() {
     await loadPhotos();setBusy(false);
   }
   if(!ready)return <div className="site-shell"><main className="photo-admin-wrap"><p>Preparando acceso seguro...</p></main></div>;
-  if(recoveryMode)return <div className="site-shell page-shell">
+  if(recoveryMode||showPasswordForm)return <div className="site-shell page-shell">
     <header className="header photo-admin-header"><a className="brand" href="#/"><span className="brand-mark">E<span>✦</span></span><span className="brand-name">EVELYN <b>DECORACIONES</b><small>ADMINISTRACIÓN DE FOTOGRAFÍAS</small></span></a><a className="text-button" href="#/">Volver al sitio</a></header>
-    <main className="photo-admin-wrap"><div className="eyebrow">RECUPERACIÓN SEGURA</div><h1>Crear contraseña</h1><p>Establece una contraseña nueva para la cuenta administradora.</p>
+    <main className="photo-admin-wrap"><div className="eyebrow">{recoveryMode?"RECUPERACIÓN SEGURA":"SEGURIDAD DE LA CUENTA"}</div><h1>Crear contraseña</h1><p>Establece una contraseña nueva para la cuenta administradora.</p>
       <form className="photo-login-card" onSubmit={updatePassword}><label>Nueva contraseña<input type="password" autoComplete="new-password" value={newPassword} onChange={e=>setNewPassword(e.target.value)} minLength={8} required/></label><label>Confirmar contraseña<input type="password" autoComplete="new-password" value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} minLength={8} required/></label><button className="primary-button" type="submit" disabled={busy}>{busy?"Guardando...":"Guardar contraseña"} <ArrowRight size={16}/></button>{notice&&<p className="notice">{notice}</p>}</form>
     </main></div>;
   if(!session)return <div className="site-shell page-shell">
@@ -119,7 +119,7 @@ export function PhotoAdminPage() {
       <form className="photo-login-card" onSubmit={e=>{e.preventDefault();signIn();}}><div className="photo-login-icon"><ImagePlus size={26}/></div><b>{OWNER_EMAIL}</b><label>Contraseña<input type="password" autoComplete="current-password" value={loginPassword} onChange={e=>setLoginPassword(e.target.value)} required/></label><button className="primary-button" type="submit" disabled={busy}>{busy?"Ingresando...":"Iniciar sesión"} <ArrowRight size={16}/></button>{notice&&<p className="notice">{notice}</p>}</form>
     </main></div>;
   return <div className="site-shell page-shell">
-    <header className="header photo-admin-header"><a className="brand" href="#/"><span className="brand-mark">E<span>✦</span></span><span className="brand-name">EVELYN <b>DECORACIONES</b><small>ADMINISTRACIÓN DE FOTOGRAFÍAS</small></span></a><div className="photo-admin-head-actions"><span>{OWNER_EMAIL}</span><button className="icon-button" onClick={()=>supabase.auth.signOut()} aria-label="Cerrar sesión"><LogOut size={18}/></button></div></header>
+    <header className="header photo-admin-header"><a className="brand" href="#/"><span className="brand-mark">E<span>✦</span></span><span className="brand-name">EVELYN <b>DECORACIONES</b><small>ADMINISTRACIÓN DE FOTOGRAFÍAS</small></span></a><div className="photo-admin-head-actions"><span>{OWNER_EMAIL}</span><button className="text-button" onClick={()=>{setShowPasswordForm(true);setNotice("");}}>Cambiar contraseña</button><button className="icon-button" onClick={()=>supabase.auth.signOut()} aria-label="Cerrar sesión"><LogOut size={18}/></button></div></header>
     <main className="photo-admin-wrap"><div className="eyebrow">PANEL PRIVADO</div><h1>Administrar fotografías</h1><p>Agrega imágenes a cada artículo o a la galería general. Puedes seleccionar varias a la vez.</p>
       <form className="photo-upload-card" onSubmit={uploadPhotos}>
         <div className="photo-section-switch"><button type="button" className={section==="product"?"active":""} onClick={()=>setSection("product")}>Artículos del catálogo</button><button type="button" className={section==="gallery"?"active":""} onClick={()=>setSection("gallery")}>Galería general</button></div>

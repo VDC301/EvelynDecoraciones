@@ -1,9 +1,10 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { createClient } from "@supabase/supabase-js";
 import { ArrowRight, ImagePlus, LogOut, Trash2, Upload } from "lucide-react";
 
 export const OWNER_EMAIL = "evelynpartydecoration@gmail.com";
 export const PHOTO_BUCKET = "evelyn-fotos";
+const RECOVERY_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbw0lF7T2FiJMiwstrOOX6vs4Le_6avjAr9qIxO0Gdhtx03Q-2z3KZY6Yjxtty-ss6Ub9Q/exec";
 export const supabase = createClient("https://mhdajubpmgfuyxstaxix.supabase.co", "sb_publishable_EgjCSlOumEqxrkEZXGPhQQ_Hv---WKS", {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "pkce" }
 });
@@ -35,6 +36,11 @@ export function PhotoAdminPage() {
   const [recoveryMode,setRecoveryMode] = useState(()=>window.location.hash.includes("type=recovery")||new URLSearchParams(window.location.search).get("type")==="recovery"), [showPasswordForm,setShowPasswordForm] = useState(false);
   const [loginPassword,setLoginPassword] = useState("");
   const [newPassword,setNewPassword] = useState(""), [confirmPassword,setConfirmPassword] = useState("");
+  const [verificationCode,setVerificationCode] = useState("");
+  const [recoveryStep,setRecoveryStep] = useState("request");
+  const recoveryFrameRef = useRef(null);
+  const recoveryNonceRef = useRef("");
+  const recoveryActionRef = useRef("");
   const [notice,setNotice] = useState(""), [section,setSection] = useState("product");
   const [productId,setProductId] = useState("1"), [description,setDescription] = useState("");
   const [files,setFiles] = useState([]), [photos,setPhotos] = useState([]), [busy,setBusy] = useState(false);
@@ -44,6 +50,42 @@ export function PhotoAdminPage() {
     setPhotos((data||[]).map(p=>({...p,url:photoUrl(p.storage_path)})));
   }
   useEffect(()=>{
+    const frame=document.createElement("iframe");
+    frame.name="evelyn-recovery-"+Math.random().toString(36).slice(2);
+    frame.style.display="none";
+    frame.setAttribute("aria-hidden","true");
+    document.body.appendChild(frame);
+    recoveryFrameRef.current=frame;
+    const onRecoveryMessage=async event=>{
+      if(event.source!==frame.contentWindow)return;
+      const data=event.data;
+      if(!data||data.nonce!==recoveryNonceRef.current||!data.result)return;
+      const action=recoveryActionRef.current;
+      recoveryNonceRef.current="";
+      recoveryActionRef.current="";
+      setBusy(false);
+      if(!data.result.ok){setNotice(data.result.message||"No se pudo completar la solicitud.");return;}
+      if(action==="requestCode"){
+        setRecoveryStep("verify");
+        setNotice(data.result.message||"Enviamos un código al correo administrador.");
+        return;
+      }
+      if(action==="verifyAndReset"){
+        const {data:loginData,error:loginError}=await supabase.auth.signInWithPassword({email:OWNER_EMAIL,password:newPassword});
+        if(loginError){
+          setRecoveryMode(false);setShowPasswordForm(false);
+          setNewPassword("");setConfirmPassword("");setVerificationCode("");
+          setNotice("La contraseña se actualizó. Inicia sesión con tu nueva contraseña.");
+          return;
+        }
+        setSession(loginData.session);
+        setLoginPassword("");setNewPassword("");setConfirmPassword("");setVerificationCode("");
+        setRecoveryMode(false);setShowPasswordForm(false);
+        setNotice("Contraseña actualizada. Sesión iniciada.");
+        await loadPhotos();
+      }
+    };
+    window.addEventListener("message",onRecoveryMessage);
     let alive=true;
     supabase.auth.getSession().then(({data})=>{
       if(!alive)return;
@@ -58,7 +100,7 @@ export function PhotoAdminPage() {
       if(s?.user?.email?.toLowerCase()===OWNER_EMAIL){setSession(s);loadPhotos();}
       else setSession(null);
     });
-    return()=>{alive=false;listener.subscription.unsubscribe();};
+    return()=>{alive=false;listener.subscription.unsubscribe();window.removeEventListener("message",onRecoveryMessage);frame.remove();recoveryFrameRef.current=null;};
   },[]);
   async function signIn(){
     if(!loginPassword){setNotice("Escribe la contraseña.");return;}
@@ -69,23 +111,32 @@ export function PhotoAdminPage() {
     else{setSession(data.session);setLoginPassword("");await loadPhotos();}
     setBusy(false);
   }
-  async function requestPasswordReset(){
-    setBusy(true);setNotice("");
-    const redirectTo=window.location.origin+window.location.pathname+"?admin=1";
-    const {error}=await supabase.auth.resetPasswordForEmail(OWNER_EMAIL,{redirectTo});
-    if(error)setNotice("No se pudo enviar el correo de recuperación: "+error.message);
-    else setNotice("Si el servicio permite el envío, recibirás un correo para verificar que eres la persona propietaria. Abre el enlace en este mismo dispositivo y crea tu contraseña aquí.");
-    setBusy(false);
+  function sendRecoveryRequest(action,fields={}){
+    const frame=recoveryFrameRef.current;
+    if(!frame){setNotice("No se pudo preparar la recuperación. Recarga la página e inténtalo de nuevo.");return;}
+    const nonce=window.crypto?.randomUUID?window.crypto.randomUUID():String(Date.now())+"-"+Math.random().toString(36).slice(2);
+    recoveryNonceRef.current=nonce;
+    recoveryActionRef.current=action;
+    const form=document.createElement("form");
+    form.method="POST";form.action=RECOVERY_WEB_APP_URL;form.target=frame.name;form.style.display="none";
+    Object.entries({action,nonce,...fields}).forEach(([name,value])=>{
+      const input=document.createElement("input");input.type="hidden";input.name=name;input.value=String(value??"");form.appendChild(input);
+    });
+    document.body.appendChild(form);
+    setBusy(true);setNotice("Procesando solicitud segura...");
+    form.submit();
+    window.setTimeout(()=>form.remove(),3000);
   }
-  async function updatePassword(e){
+  function requestPasswordReset(){
+    setRecoveryMode(true);setRecoveryStep("request");setNotice("");
+    sendRecoveryRequest("requestCode");
+  }
+  function updatePassword(e){
     e.preventDefault();setNotice("");
+    if(!/^\\d{6}$/.test(verificationCode)){setNotice("Escribe el código de seis dígitos que recibiste por correo.");return;}
     if(newPassword.length<8){setNotice("La contraseña debe tener al menos 8 caracteres.");return;}
     if(newPassword!==confirmPassword){setNotice("Las contraseñas no coinciden.");return;}
-    setBusy(true);
-    const {error}=await supabase.auth.updateUser({password:newPassword});
-    if(error)setNotice("No se pudo guardar la contraseña: "+error.message);
-    else{setRecoveryMode(false);setShowPasswordForm(false);setNewPassword("");setConfirmPassword("");setNotice("Contraseña actualizada. Ya puedes entrar con tu correo y contraseña.");}
-    setBusy(false);
+    sendRecoveryRequest("verifyAndReset",{email:OWNER_EMAIL,code:verificationCode,password:newPassword});
   }
   async function uploadPhotos(e){
     e.preventDefault();
@@ -118,8 +169,8 @@ export function PhotoAdminPage() {
   if(!ready)return <div className="site-shell"><main className="photo-admin-wrap"><p>Preparando acceso seguro...</p></main></div>;
   if(recoveryMode||showPasswordForm)return <div className="site-shell page-shell">
     <header className="header photo-admin-header"><a className="brand" href="#/"><span className="brand-mark">E<span>✦</span></span><span className="brand-name">EVELYN <b>DECORACIONES</b><small>ADMINISTRACIÓN DE FOTOGRAFÍAS</small></span></a><a className="text-button" href="#/">Volver al sitio</a></header>
-    <main className="photo-admin-wrap"><div className="eyebrow">{recoveryMode?"RECUPERACIÓN SEGURA":"SEGURIDAD DE LA CUENTA"}</div><h1>Crear contraseña</h1><p>Establece una contraseña nueva para la cuenta administradora.</p>
-      <form className="photo-login-card" onSubmit={updatePassword}><label>Nueva contraseña<input type="password" autoComplete="new-password" value={newPassword} onChange={e=>setNewPassword(e.target.value)} minLength={8} required/></label><label>Confirmar contraseña<input type="password" autoComplete="new-password" value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} minLength={8} required/></label><button className="primary-button" type="submit" disabled={busy}>{busy?"Guardando...":"Guardar contraseña"} <ArrowRight size={16}/></button>{notice&&<p className="notice">{notice}</p>}</form>
+    <main className="photo-admin-wrap"><div className="eyebrow">RECUPERACIÓN SEGURA</div><h1>{recoveryStep==="request"?"Verificar correo":"Crear contraseña"}</h1><p>{recoveryStep==="request"?"Enviaremos un código de verificación al correo de la cuenta administradora.":"Escribe el código recibido y establece una contraseña nueva."}</p>
+      {recoveryStep==="request"?<form className="photo-login-card" onSubmit={e=>{e.preventDefault();sendRecoveryRequest("requestCode");}}><b>{OWNER_EMAIL}</b><button className="primary-button" type="submit" disabled={busy}>{busy?"Enviando...":"Enviar código de verificación"} <ArrowRight size={16}/></button>{notice&&<p className="notice">{notice}</p>}<button className="text-button" type="button" onClick={()=>{setRecoveryMode(false);setShowPasswordForm(false);setNotice("");}}>Volver al inicio de sesión</button></form>:<form className="photo-login-card" onSubmit={updatePassword}><label>Código de seis dígitos<input inputMode="numeric" autoComplete="one-time-code" value={verificationCode} onChange={e=>setVerificationCode(e.target.value.replace(/\\D/g,"").slice(0,6))} maxLength={6} required/></label><label>Nueva contraseña<input type="password" autoComplete="new-password" value={newPassword} onChange={e=>setNewPassword(e.target.value)} minLength={8} required/></label><label>Confirmar contraseña<input type="password" autoComplete="new-password" value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} minLength={8} required/></label><button className="primary-button" type="submit" disabled={busy}>{busy?"Verificando...":"Verificar y guardar contraseña"} <ArrowRight size={16}/></button><button className="text-button" type="button" onClick={()=>{setRecoveryStep("request");setVerificationCode("");setNotice("");}} disabled={busy}>Solicitar otro código</button>{notice&&<p className="notice">{notice}</p>}</form>}
     </main></div>;
   if(!session)return <div className="site-shell page-shell">
     <header className="header photo-admin-header"><a className="brand" href="#/"><span className="brand-mark">E<span>✦</span></span><span className="brand-name">EVELYN <b>DECORACIONES</b><small>ADMINISTRACIÓN DE FOTOGRAFÍAS</small></span></a><a className="text-button" href="#/">Volver al sitio</a></header>

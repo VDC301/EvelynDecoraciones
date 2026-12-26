@@ -5,7 +5,7 @@ import { ArrowRight, ImagePlus, LogOut, Trash2, Upload } from "lucide-react";
 export const OWNER_EMAIL = "evelynpartydecoration@gmail.com";
 export const PHOTO_BUCKET = "evelyn-fotos";
 export const supabase = createClient("https://mhdajubpmgfuyxstaxix.supabase.co", "sb_publishable_EgjCSlOumEqxrkEZXGPhQQ_Hv---WKS", {
-  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "pkce" }
 });
 const products = [
   {id:1,name:"Centro de mesa clásico"},{id:2,name:"Mantel blanco premium"},
@@ -58,7 +58,7 @@ export function PhotoAdminPage() {
   },[]);
   async function sendLink(){
     setBusy(true);setNotice("");
-    const redirectTo=window.location.origin+window.location.pathname+"#/admin";
+    const redirectTo=window.location.origin+window.location.pathname+"?admin=1";
     const {error}=await supabase.auth.signInWithOtp({email:OWNER_EMAIL,options:{emailRedirectTo:redirectTo,shouldCreateUser:true}});
     setNotice(error?"No se pudo enviar el enlace: "+error.message:"Enviamos un enlace seguro a "+OWNER_EMAIL+". Ábrelo desde tu correo.");
     setBusy(false);

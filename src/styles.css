@@ -337,3 +337,6 @@
 .package-edit-form input{width:100%;border:1px solid #e0ded6;background:#fff;padding:11px;color:#26352f;font:inherit;font-size:12px}
 .package-edit-form .package-admin-actions{grid-column:1/-1}
 @media(max-width:560px){.package-admin-row{align-items:stretch;flex-direction:column}.package-admin-actions{justify-content:flex-start}.package-edit-form{grid-template-columns:1fr}}
+
+.product-art:has(.package-carousel)::before,
+.product-art:has(.package-carousel)::after{display:none}

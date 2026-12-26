@@ -137,7 +137,7 @@ const pageContent = {
 function ScrollToCatalog(){React.useEffect(()=>{document.getElementById("catalogo")?.scrollIntoView({behavior:"smooth"});},[]);return null;}
 function App(){
  const [menuOpen,setMenuOpen]=useState(false);
- const readRoute=()=>{if(new URLSearchParams(window.location.search).get("admin")==="1"||window.location.hash.includes("type=recovery")||window.location.hash.includes("access_token="))return "admin";const value=location.hash.replace(/^#\\/?/,"");return pageContent[value]?value:""};
+ const readRoute=()=>{if(new URLSearchParams(window.location.search).get("admin")==="1"||window.location.hash.includes("type=recovery")||window.location.hash.includes("access_token="))return "admin";const value=location.hash.replace(/^#\/?/,"");return pageContent[value]?value:""};
  const [route,setRoute]=useState(readRoute);
  React.useEffect(()=>{const update=()=>setRoute(readRoute());window.addEventListener("hashchange",update);return()=>window.removeEventListener("hashchange",update)},[]);
  if(!route)return <HomePage/>;

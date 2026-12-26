@@ -32,7 +32,7 @@ export function GalleryPhotos() {
 
 export function PhotoAdminPage() {
   const [session,setSession] = useState(null), [ready,setReady] = useState(false);
-  const [recoveryMode,setRecoveryMode] = useState(false), [showPasswordForm,setShowPasswordForm] = useState(false);
+  const [recoveryMode,setRecoveryMode] = useState(()=>window.location.hash.includes("type=recovery")||new URLSearchParams(window.location.search).get("type")==="recovery"), [showPasswordForm,setShowPasswordForm] = useState(false);
   const [loginPassword,setLoginPassword] = useState("");
   const [newPassword,setNewPassword] = useState(""), [confirmPassword,setConfirmPassword] = useState("");
   const [notice,setNotice] = useState(""), [section,setSection] = useState("product");

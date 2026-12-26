@@ -1,0 +1,115 @@
+import React, { useEffect, useState } from "react";
+import { createClient } from "@supabase/supabase-js";
+import { ArrowRight, ImagePlus, LogOut, Trash2, Upload } from "lucide-react";
+
+export const OWNER_EMAIL = "evelynpartydecoration@gmail.com";
+export const PHOTO_BUCKET = "evelyn-fotos";
+export const supabase = createClient("https://mhdajubpmgfuyxstaxix.supabase.co", "sb_publishable_EgjCSlOumEqxrkEZXGPhQQ_Hv---WKS", {
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+});
+const products = [
+  {id:1,name:"Centro de mesa clásico"},{id:2,name:"Mantel blanco premium"},
+  {id:3,name:"Forro de silla elegante"},{id:4,name:"Mesa rectangular"},
+  {id:5,name:"Silla para evento"},{id:6,name:"Paquete celebración"}
+];
+const photoUrl = path => supabase.storage.from(PHOTO_BUCKET).getPublicUrl(path).data.publicUrl;
+
+export function GalleryPhotos() {
+  const [photos,setPhotos] = useState([]);
+  const [loading,setLoading] = useState(true);
+  useEffect(() => {
+    let active = true;
+    supabase.from("site_images").select("id,alt_text,storage_path,sort_order").eq("section","gallery").order("sort_order",{ascending:true})
+      .then(({data}) => { if(active){setPhotos((data||[]).map(p=>({...p,url:photoUrl(p.storage_path)})));setLoading(false);} });
+    return () => { active = false; };
+  },[]);
+  if(loading) return <section className="gallery-photo-section"><p className="gallery-loading">Cargando fotografías...</p></section>;
+  if(!photos.length) return <section className="gallery-photo-section"><div className="gallery-empty"><ImagePlus size={25}/><p>Pronto compartiremos fotografías de nuestros eventos.</p></div></section>;
+  return <section className="gallery-photo-section" aria-label="Fotografías de Evelyn Decoraciones"><div className="gallery-photo-grid">
+    {photos.map(p=><figure className="gallery-photo-card" key={p.id}><img src={p.url} alt={p.alt_text||"Evento de Evelyn Decoraciones"} loading="lazy"/></figure>)}
+  </div></section>;
+}
+
+export function PhotoAdminPage() {
+  const [session,setSession] = useState(null), [ready,setReady] = useState(false);
+  const [notice,setNotice] = useState(""), [section,setSection] = useState("product");
+  const [productId,setProductId] = useState("1"), [description,setDescription] = useState("");
+  const [files,setFiles] = useState([]), [photos,setPhotos] = useState([]), [busy,setBusy] = useState(false);
+  async function loadPhotos(){
+    const {data,error}=await supabase.from("site_images").select("id,section,product_id,alt_text,storage_path,created_at").order("created_at",{ascending:false});
+    if(error){setNotice("No se pudieron cargar las fotos: "+error.message);return;}
+    setPhotos((data||[]).map(p=>({...p,url:photoUrl(p.storage_path)})));
+  }
+  useEffect(()=>{
+    let alive=true;
+    supabase.auth.getSession().then(({data})=>{
+      if(!alive)return;
+      const s=data.session;
+      if(s?.user?.email?.toLowerCase()===OWNER_EMAIL){setSession(s);loadPhotos();}
+      else if(s)supabase.auth.signOut();
+      setReady(true);
+    });
+    const {data:listener}=supabase.auth.onAuthStateChange((_event,s)=>{
+      if(!alive)return;
+      if(s?.user?.email?.toLowerCase()===OWNER_EMAIL){setSession(s);loadPhotos();}
+      else setSession(null);
+    });
+    return()=>{alive=false;listener.subscription.unsubscribe();};
+  },[]);
+  async function sendLink(){
+    setBusy(true);setNotice("");
+    const redirectTo=window.location.origin+window.location.pathname+"#/admin";
+    const {error}=await supabase.auth.signInWithOtp({email:OWNER_EMAIL,options:{emailRedirectTo:redirectTo,shouldCreateUser:true}});
+    setNotice(error?"No se pudo enviar el enlace: "+error.message:"Enviamos un enlace seguro a "+OWNER_EMAIL+". Ábrelo desde tu correo.");
+    setBusy(false);
+  }
+  async function uploadPhotos(e){
+    e.preventDefault();
+    if(!files.length){setNotice("Selecciona al menos una fotografía.");return;}
+    if(files.some(f=>!f.type.startsWith("image/")||f.size>10*1024*1024)){setNotice("Usa imágenes de hasta 10 MB cada una.");return;}
+    setBusy(true);setNotice("Subiendo fotografías...");
+    let done=0;
+    for(const file of files){
+      const safe=file.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]/g,"-").slice(-90);
+      const folder=section==="gallery"?"gallery":"products/"+productId;
+      const path=folder+"/"+Date.now()+"-"+Math.random().toString(36).slice(2,9)+"-"+safe;
+      const {error:upErr}=await supabase.storage.from(PHOTO_BUCKET).upload(path,file,{contentType:file.type,cacheControl:"3600",upsert:false});
+      if(upErr){setNotice("No se pudo subir "+file.name+": "+upErr.message);setBusy(false);await loadPhotos();return;}
+      const {error:rowErr}=await supabase.from("site_images").insert({section,product_id:section==="product"?productId:null,alt_text:description.trim()||(section==="gallery"?"Evento de Evelyn Decoraciones":products.find(p=>String(p.id)===productId)?.name||"Artículo de alquiler"),storage_path:path});
+      if(rowErr){await supabase.storage.from(PHOTO_BUCKET).remove([path]);setNotice("No se pudo registrar la fotografía: "+rowErr.message);setBusy(false);return;}
+      done++;
+    }
+    setFiles([]);setDescription("");e.target.reset();await loadPhotos();
+    setNotice(done+(done===1?" fotografía guardada.":" fotografías guardadas."));setBusy(false);
+  }
+  async function deletePhoto(p){
+    if(!window.confirm("¿Quieres eliminar esta fotografía?"))return;
+    setBusy(true);
+    const {error:removeErr}=await supabase.storage.from(PHOTO_BUCKET).remove([p.storage_path]);
+    if(removeErr){setNotice("No se pudo eliminar: "+removeErr.message);setBusy(false);return;}
+    const {error}=await supabase.from("site_images").delete().eq("id",p.id);
+    setNotice(error?"No se pudo actualizar el registro: "+error.message:"Fotografía eliminada.");
+    await loadPhotos();setBusy(false);
+  }
+  if(!ready)return <div className="site-shell"><main className="photo-admin-wrap"><p>Preparando acceso seguro...</p></main></div>;
+  if(!session)return <div className="site-shell page-shell">
+    <header className="header photo-admin-header"><a className="brand" href="#/"><span className="brand-mark">E<span>✦</span></span><span className="brand-name">EVELYN <b>DECORACIONES</b><small>ADMINISTRACIÓN DE FOTOGRAFÍAS</small></span></a><a className="text-button" href="#/">Volver al sitio</a></header>
+    <main className="photo-admin-wrap"><div className="eyebrow">ACCESO PRIVADO</div><h1>Administrar fotografías</h1><p>Solicita un enlace seguro. Solo la cuenta autorizada puede subir o eliminar imágenes.</p>
+      <div className="photo-login-card"><div className="photo-login-icon"><ImagePlus size={26}/></div><b>{OWNER_EMAIL}</b><button className="primary-button" onClick={sendLink} disabled={busy}>{busy?"Enviando...":"Enviar enlace de acceso"} <ArrowRight size={16}/></button>{notice&&<p className="notice">{notice}</p>}</div>
+    </main></div>;
+  return <div className="site-shell page-shell">
+    <header className="header photo-admin-header"><a className="brand" href="#/"><span className="brand-mark">E<span>✦</span></span><span className="brand-name">EVELYN <b>DECORACIONES</b><small>ADMINISTRACIÓN DE FOTOGRAFÍAS</small></span></a><div className="photo-admin-head-actions"><span>{OWNER_EMAIL}</span><button className="icon-button" onClick={()=>supabase.auth.signOut()} aria-label="Cerrar sesión"><LogOut size={18}/></button></div></header>
+    <main className="photo-admin-wrap"><div className="eyebrow">PANEL PRIVADO</div><h1>Administrar fotografías</h1><p>Agrega imágenes a cada artículo o a la galería general. Puedes seleccionar varias a la vez.</p>
+      <form className="photo-upload-card" onSubmit={uploadPhotos}>
+        <div className="photo-section-switch"><button type="button" className={section==="product"?"active":""} onClick={()=>setSection("product")}>Artículos del catálogo</button><button type="button" className={section==="gallery"?"active":""} onClick={()=>setSection("gallery")}>Galería general</button></div>
+        {section==="product"&&<label>Artículo<select value={productId} onChange={e=>setProductId(e.target.value)}>{products.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>}
+        <label>Descripción de las fotografías (opcional)<input value={description} onChange={e=>setDescription(e.target.value)} placeholder="Ej. Decoración para boda en tonos crema"/></label>
+        <label className="photo-file-picker"><Upload size={20}/><b>Seleccionar fotografías</b><span>iPhone, iPad o computadora · JPG, PNG, WebP o HEIC · Máximo 10 MB por imagen</span><input type="file" accept="image/*" multiple onChange={e=>setFiles(Array.from(e.target.files||[]))}/></label>
+        {files.length>0&&<div className="photo-selected-list"><b>{files.length} {files.length===1?"fotografía seleccionada":"fotografías seleccionadas"}</b>{files.map(f=><span key={f.name+f.lastModified}>{f.name}</span>)}</div>}
+        <button className="primary-button" type="submit" disabled={busy||!files.length}>{busy?"Guardando...":"Subir fotografías"} <ArrowRight size={16}/></button>{notice&&<p className="notice">{notice}</p>}
+      </form>
+      <section className="photo-admin-library"><div className="photo-admin-library-head"><h2>Fotografías guardadas</h2><span>{photos.length} en total</span></div>
+        {!photos.length?<p className="gallery-loading">Todavía no has agregado fotografías.</p>:<div className="photo-admin-grid">{photos.map(p=>{const product=products.find(x=>String(x.id)===String(p.product_id));return <article className="photo-admin-item" key={p.id}><img src={p.url} alt={p.alt_text||"Fotografía guardada"}/><div><b>{p.section==="gallery"?"Galería general":product?.name||"Artículo"}</b><small>{p.alt_text}</small><button type="button" className="photo-delete-button" onClick={()=>deletePhoto(p)} disabled={busy}><Trash2 size={14}/> Eliminar</button></div></article>;})}</div>}
+      </section>
+    </main></div>;
+}

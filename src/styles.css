@@ -340,3 +340,14 @@
 
 .product-art:has(.package-carousel)::before,
 .product-art:has(.package-carousel)::after{display:none}
+
+
+.package-edit-photos{display:grid;gap:12px;margin:8px 0 14px}
+.package-edit-photos> b{font-size:.9rem;color:var(--ink,#333)}
+.package-edit-photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:10px}
+.package-edit-photo{display:grid;gap:6px;min-width:0}
+.package-edit-photo img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:10px}
+.package-edit-photo .photo-delete-button{justify-self:start;padding:6px 8px;font-size:.75rem}
+.package-edit-form textarea,.photo-upload-card textarea{width:100%;min-height:86px;resize:vertical;border:1px solid var(--line,#dedbd2);border-radius:10px;padding:11px 12px;font:inherit;color:inherit;background:#fff}
+.package-edit-form label,.photo-upload-card label{min-width:0}
+.package-edit-photos .photo-file-picker{margin-top:4px}

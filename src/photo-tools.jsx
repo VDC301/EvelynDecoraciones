@@ -54,6 +54,7 @@ export function PhotoAdminPage() {
   const [notice,setNotice] = useState(""), [section,setSection] = useState("product");
   const [productId,setProductId] = useState("1"), [description,setDescription] = useState("");
   const [files,setFiles] = useState([]), [photos,setPhotos] = useState([]), [busy,setBusy] = useState(false);
+  const [packagePrice,setPackagePrice] = useState("");
   async function loadPhotos(){
     const {data,error}=await supabase.from("site_images").select("id,section,product_id,alt_text,storage_path,created_at").order("created_at",{ascending:false});
     if(error){setNotice("No se pudieron cargar las fotos: "+error.message);return;}
@@ -80,6 +81,15 @@ export function PhotoAdminPage() {
     });
     return()=>{alive=false;unsubscribe();};
   },[]);
+  useEffect(()=>{
+    let active=true;
+    if(section==="product" && productId==="6"){
+      supabase.from("catalog_prices").select("price").eq("product_id",6).maybeSingle().then(({data})=>{
+        if(active)setPackagePrice(data?.price==null?"":String(data.price));
+      });
+    }
+    return()=>{active=false;};
+  },[section,productId]);
   async function signIn(){
     if(!loginPassword){setNotice("Escribe la contraseña.");return;}
     setBusy(true);setNotice("");
@@ -138,6 +148,15 @@ export function PhotoAdminPage() {
       if(rowErr){await supabase.storage.from(PHOTO_BUCKET).remove([path]);setNotice("No se pudo registrar la fotografía: "+rowErr.message);setBusy(false);return;}
       done++;
     }
+    if(section==="product" && productId==="6"){
+      const normalizedPrice=packagePrice.trim()===""?null:Number(packagePrice);
+      const {error:priceErr}=await supabase.from("catalog_prices").upsert({product_id:6,price:normalizedPrice,updated_at:new Date().toISOString()},{onConflict:"product_id"});
+      if(priceErr){
+        setFiles([]);setDescription("");e.target.reset();await loadPhotos();
+        setNotice("Las fotografías se guardaron, pero no se pudo actualizar el precio: "+priceErr.message);
+        setBusy(false);return;
+      }
+    }
     setFiles([]);setDescription("");e.target.reset();await loadPhotos();
     setNotice(done+(done===1?" fotografía guardada.":" fotografías guardadas."));setBusy(false);
   }
@@ -173,6 +192,7 @@ export function PhotoAdminPage() {
       <form className="photo-upload-card" onSubmit={uploadPhotos}>
         <div className="photo-section-switch"><button type="button" className={section==="product"?"active":""} onClick={()=>setSection("product")}>Artículos del catálogo</button><button type="button" className={section==="gallery"?"active":""} onClick={()=>setSection("gallery")}>Galería general</button></div>
         {section==="product"&&<label>Artículo<select value={productId} onChange={e=>setProductId(e.target.value)}>{products.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>}
+        {section==="product"&&productId==="6"&&<label>Precio del paquete (USD)<input type="number" min="0" step="0.01" inputMode="decimal" value={packagePrice} onChange={e=>setPackagePrice(e.target.value)} placeholder="Ej. 250.00"/><small>Este precio se publicará en el catálogo cuando guardes las fotografías. Déjalo vacío para mostrar “A consultar”.</small></label>}
         <label>Descripción de las fotografías (opcional)<input value={description} onChange={e=>setDescription(e.target.value)} placeholder="Ej. Decoración para boda en tonos crema"/></label>
         <label className="photo-file-picker"><Upload size={20}/><b>Seleccionar fotografías</b><span>iPhone, iPad o computadora · JPG, PNG, WebP o HEIC · Máximo 10 MB por imagen</span><input type="file" accept="image/*" multiple onChange={e=>setFiles(Array.from(e.target.files||[]))}/></label>
         {files.length>0&&<div className="photo-selected-list"><b>{files.length} {files.length===1?"fotografía seleccionada":"fotografías seleccionadas"}</b>{files.map(f=><span key={f.name+f.lastModified}>{f.name}</span>)}</div>}

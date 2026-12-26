@@ -310,3 +310,5 @@
 .photo-delete-button{justify-self:start;display:flex;align-items:center;gap:6px;border:0;background:transparent;color:#9a514b;padding:6px 0;font-size:10px;cursor:pointer}
 @media(max-width:700px){.gallery-photo-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.photo-admin-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.photo-admin-wrap{padding:48px 0 70px}.photo-upload-card,.photo-login-card{padding:18px}.photo-admin-head-actions>span{display:none}}
 @media(max-width:420px){.gallery-photo-grid,.photo-admin-grid{grid-template-columns:1fr}.photo-admin-header .brand-name{font-size:10px}}
+
+.photo-login-card label{display:grid;gap:8px;font-size:11px;color:#69736b}.photo-login-card input{width:100%;border:1px solid #e0ded6;background:#fff;padding:12px;color:#26352f;font:inherit;font-size:12px}.photo-login-card input:focus{outline:2px solid #a8b7a7;outline-offset:1px}

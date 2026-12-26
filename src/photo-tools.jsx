@@ -55,9 +55,15 @@ export function PhotoAdminPage() {
   const [productId,setProductId] = useState("1"), [description,setDescription] = useState("");
   const [files,setFiles] = useState([]), [photos,setPhotos] = useState([]), [busy,setBusy] = useState(false);
   const [packagePrice,setPackagePrice] = useState("");
+  const [packageName,setPackageName] = useState("");
+  const [savedPackages,setSavedPackages] = useState([]);
   async function loadPhotos(){
-    const {data,error}=await supabase.from("site_images").select("id,section,product_id,alt_text,storage_path,created_at").order("created_at",{ascending:false});
+    const [{data,error},{data:packageData}] = await Promise.all([
+      supabase.from("site_images").select("id,section,product_id,package_id,alt_text,storage_path,created_at").order("created_at",{ascending:false}),
+      supabase.from("catalog_packages").select("id,name,price").order("created_at",{ascending:false})
+    ]);
     if(error){setNotice("No se pudieron cargar las fotos: "+error.message);return;}
+    setSavedPackages(packageData||[]);
     setPhotos((data||[]).map(p=>({...p,url:photoUrl(p.storage_path)})));
   }
   useEffect(()=>{
@@ -81,15 +87,6 @@ export function PhotoAdminPage() {
     });
     return()=>{alive=false;unsubscribe();};
   },[]);
-  useEffect(()=>{
-    let active=true;
-    if(section==="product" && productId==="6"){
-      supabase.from("catalog_prices").select("price").eq("product_id",6).maybeSingle().then(({data})=>{
-        if(active)setPackagePrice(data?.price==null?"":String(data.price));
-      });
-    }
-    return()=>{active=false;};
-  },[section,productId]);
   async function signIn(){
     if(!loginPassword){setNotice("Escribe la contraseña.");return;}
     setBusy(true);setNotice("");
@@ -136,30 +133,28 @@ export function PhotoAdminPage() {
     e.preventDefault();
     if(!files.length){setNotice("Selecciona al menos una fotografía.");return;}
     if(files.some(f=>!f.type.startsWith("image/")||f.size>10*1024*1024)){setNotice("Usa imágenes de hasta 10 MB cada una.");return;}
-    if(section==="product" && productId==="6" && packagePrice.trim()!=="" && (!Number.isFinite(Number(packagePrice)) || Number(packagePrice)<0)){setNotice("Escribe un precio válido para el paquete o deja el campo vacío.");return;}
+    if(section==="package" && !packageName.trim()){setNotice("Escribe el nombre de este paquete.");return;}
+    if(section==="package" && packagePrice.trim()!=="" && (!Number.isFinite(Number(packagePrice)) || Number(packagePrice)<0)){setNotice("Escribe un precio válido para el paquete o deja el campo vacío.");return;}
     setBusy(true);setNotice("Subiendo fotografías...");
-    let done=0;
+    let done=0, packageId=null;
+    if(section==="package"){
+      const {data:created,error:createError}=await supabase.from("catalog_packages").insert({name:packageName.trim(),price:packagePrice.trim()===""?null:Number(packagePrice)}).select("id").single();
+      if(createError){setNotice("No se pudo crear el paquete: "+createError.message);setBusy(false);return;}
+      packageId=created.id;
+    }
     for(const file of files){
       const safe=file.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]/g,"-").slice(-90);
-      const folder=section==="gallery"?"gallery":"products/"+productId;
+      const folder=section==="gallery"?"gallery":section==="package"?"packages/"+packageId:"products/"+productId;
       const path=folder+"/"+Date.now()+"-"+Math.random().toString(36).slice(2,9)+"-"+safe;
       const {error:upErr}=await supabase.storage.from(PHOTO_BUCKET).upload(path,file,{contentType:file.type,cacheControl:"3600",upsert:false});
-      if(upErr){setNotice("No se pudo subir "+file.name+": "+upErr.message);setBusy(false);await loadPhotos();return;}
-      const {error:rowErr}=await supabase.from("site_images").insert({section,product_id:section==="product"?productId:null,alt_text:description.trim()||(section==="gallery"?"Evento de Evelyn Decoraciones":products.find(p=>String(p.id)===productId)?.name||"Artículo de alquiler"),storage_path:path});
-      if(rowErr){await supabase.storage.from(PHOTO_BUCKET).remove([path]);setNotice("No se pudo registrar la fotografía: "+rowErr.message);setBusy(false);return;}
+      if(upErr){if(packageId)await supabase.from("catalog_packages").delete().eq("id",packageId);setNotice("No se pudo subir "+file.name+": "+upErr.message);setBusy(false);await loadPhotos();return;}
+      const itemName=section==="package"?packageName.trim():products.find(p=>String(p.id)===productId)?.name||"Artículo de alquiler";
+      const {error:rowErr}=await supabase.from("site_images").insert({section:section==="gallery"?"gallery":"product",product_id:section==="gallery"?null:(section==="package"?"6":productId),package_id:packageId,alt_text:description.trim()||(section==="gallery"?"Evento de Evelyn Decoraciones":itemName),storage_path:path});
+      if(rowErr){await supabase.storage.from(PHOTO_BUCKET).remove([path]);if(packageId)await supabase.from("catalog_packages").delete().eq("id",packageId);setNotice("No se pudo registrar la fotografía: "+rowErr.message);setBusy(false);return;}
       done++;
     }
-    if(section==="product" && productId==="6"){
-      const normalizedPrice=packagePrice.trim()===""?null:Number(packagePrice);
-      const {error:priceErr}=await supabase.from("catalog_prices").upsert({product_id:6,price:normalizedPrice,updated_at:new Date().toISOString()},{onConflict:"product_id"});
-      if(priceErr){
-        setFiles([]);setDescription("");e.target.reset();await loadPhotos();
-        setNotice("Las fotografías se guardaron, pero no se pudo actualizar el precio: "+priceErr.message);
-        setBusy(false);return;
-      }
-    }
-    setFiles([]);setDescription("");e.target.reset();await loadPhotos();
-    setNotice(done+(done===1?" fotografía guardada.":" fotografías guardadas."));setBusy(false);
+    setFiles([]);setDescription("");setPackageName("");setPackagePrice("");e.target.reset();await loadPhotos();
+    setNotice(section==="package"?"Paquete «"+packageName.trim()+"» publicado con "+done+" "+(done===1?"fotografía.":"fotografías.") : done+(done===1?" fotografía guardada.":" fotografías guardadas."));setBusy(false);
   }
   async function deletePhoto(p){
     if(!window.confirm("¿Quieres eliminar esta fotografía?"))return;
@@ -191,16 +186,16 @@ export function PhotoAdminPage() {
     <header className="header photo-admin-header"><a className="brand" href="#/"><span className="brand-mark">E<span>✦</span></span><span className="brand-name">EVELYN <b>DECORACIONES</b><small>ADMINISTRACIÓN DE FOTOGRAFÍAS</small></span></a><div className="photo-admin-head-actions"><span>{OWNER_EMAIL}</span><button className="text-button" onClick={()=>{setShowPasswordForm(true);setNewPassword("");setConfirmPassword("");setNotice("");}}>Cambiar contraseña</button><button className="icon-button" onClick={()=>signOut(firebaseAuth)} aria-label="Cerrar sesión"><LogOut size={18}/></button></div></header>
     <main className="photo-admin-wrap"><div className="eyebrow">PANEL PRIVADO</div><h1>Administrar fotografías</h1><p>Agrega imágenes a cada artículo o a la galería general. Puedes seleccionar varias a la vez.</p>
       <form className="photo-upload-card" onSubmit={uploadPhotos}>
-        <div className="photo-section-switch"><button type="button" className={section==="product"?"active":""} onClick={()=>setSection("product")}>Artículos del catálogo</button><button type="button" className={section==="gallery"?"active":""} onClick={()=>setSection("gallery")}>Galería general</button></div>
-        {section==="product"&&<label>Artículo<select value={productId} onChange={e=>setProductId(e.target.value)}>{products.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>}
-        {section==="product"&&productId==="6"&&<label>Precio del paquete (USD)<input type="number" min="0" step="0.01" inputMode="decimal" value={packagePrice} onChange={e=>setPackagePrice(e.target.value)} placeholder="Ej. 250.00"/><small>Este precio se publicará en el catálogo cuando guardes las fotografías. Déjalo vacío para mostrar “A consultar”.</small></label>}
+        <div className="photo-section-switch"><button type="button" className={section==="product"?"active":""} onClick={()=>setSection("product")}>Artículos del catálogo</button><button type="button" className={section==="package"?"active":""} onClick={()=>setSection("package")}>Crear paquete</button><button type="button" className={section==="gallery"?"active":""} onClick={()=>setSection("gallery")}>Galería general</button></div>
+        {section==="product"&&<label>Artículo<select value={productId} onChange={e=>setProductId(e.target.value)}>{products.filter(p=>p.id!==6).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>}
+        {section==="package"&&<><label>Nombre del paquete<input value={packageName} onChange={e=>setPackageName(e.target.value)} placeholder="Ej. Boda elegante" required/></label><label>Precio del paquete (USD)<input type="number" min="0" step="0.01" inputMode="decimal" value={packagePrice} onChange={e=>setPackagePrice(e.target.value)} placeholder="Ej. 350.00"/><small>Este precio corresponde únicamente a este paquete. Déjalo vacío para mostrar “A consultar”.</small></label></>}
         <label>Descripción de las fotografías (opcional)<input value={description} onChange={e=>setDescription(e.target.value)} placeholder="Ej. Decoración para boda en tonos crema"/></label>
         <label className="photo-file-picker"><Upload size={20}/><b>Seleccionar fotografías</b><span>iPhone, iPad o computadora · JPG, PNG, WebP o HEIC · Máximo 10 MB por imagen</span><input type="file" accept="image/*" multiple onChange={e=>setFiles(Array.from(e.target.files||[]))}/></label>
         {files.length>0&&<div className="photo-selected-list"><b>{files.length} {files.length===1?"fotografía seleccionada":"fotografías seleccionadas"}</b>{files.map(f=><span key={f.name+f.lastModified}>{f.name}</span>)}</div>}
         <button className="primary-button" type="submit" disabled={busy||!files.length}>{busy?"Guardando...":"Subir fotografías"} <ArrowRight size={16}/></button>{notice&&<p className="notice">{notice}</p>}
       </form>
       <section className="photo-admin-library"><div className="photo-admin-library-head"><h2>Fotografías guardadas</h2><span>{photos.length} en total</span></div>
-        {!photos.length?<p className="gallery-loading">Todavía no has agregado fotografías.</p>:<div className="photo-admin-grid">{photos.map(p=>{const product=products.find(x=>String(x.id)===String(p.product_id));return <article className="photo-admin-item" key={p.id}><img src={p.url} alt={p.alt_text||"Fotografía guardada"}/><div><b>{p.section==="gallery"?"Galería general":product?.name||"Artículo"}</b><small>{p.alt_text}</small><button type="button" className="photo-delete-button" onClick={()=>deletePhoto(p)} disabled={busy}><Trash2 size={14}/> Eliminar</button></div></article>;})}</div>}
+        {!photos.length?<p className="gallery-loading">Todavía no has agregado fotografías.</p>:<div className="photo-admin-grid">{photos.map(p=>{const product=products.find(x=>String(x.id)===String(p.product_id));const packageInfo=savedPackages.find(x=>String(x.id)===String(p.package_id));return <article className="photo-admin-item" key={p.id}><img src={p.url} alt={p.alt_text||"Fotografía guardada"}/><div><b>{p.section==="gallery"?"Galería general":packageInfo?.name||product?.name||"Artículo"}</b><small>{p.alt_text}</small><button type="button" className="photo-delete-button" onClick={()=>deletePhoto(p)} disabled={busy}><Trash2 size={14}/> Eliminar</button></div></article>;})}</div>}
       </section>
     </main></div>;
 }

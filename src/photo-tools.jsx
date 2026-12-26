@@ -32,6 +32,9 @@ export function GalleryPhotos() {
 
 export function PhotoAdminPage() {
   const [session,setSession] = useState(null), [ready,setReady] = useState(false);
+  const [recoveryMode,setRecoveryMode] = useState(false);
+  const [loginPassword,setLoginPassword] = useState("");
+  const [newPassword,setNewPassword] = useState(""), [confirmPassword,setConfirmPassword] = useState("");
   const [notice,setNotice] = useState(""), [section,setSection] = useState("product");
   const [productId,setProductId] = useState("1"), [description,setDescription] = useState("");
   const [files,setFiles] = useState([]), [photos,setPhotos] = useState([]), [busy,setBusy] = useState(false);
@@ -49,18 +52,31 @@ export function PhotoAdminPage() {
       else if(s)supabase.auth.signOut();
       setReady(true);
     });
-    const {data:listener}=supabase.auth.onAuthStateChange((_event,s)=>{
+    const {data:listener}=supabase.auth.onAuthStateChange((event,s)=>{
       if(!alive)return;
+      if(event==="PASSWORD_RECOVERY")setRecoveryMode(true);
       if(s?.user?.email?.toLowerCase()===OWNER_EMAIL){setSession(s);loadPhotos();}
       else setSession(null);
     });
     return()=>{alive=false;listener.subscription.unsubscribe();};
   },[]);
-  async function sendLink(){
+  async function signIn(){
+    if(!loginPassword){setNotice("Escribe la contraseña.");return;}
     setBusy(true);setNotice("");
-    const redirectTo=window.location.origin+window.location.pathname+"?admin=1";
-    const {error}=await supabase.auth.signInWithOtp({email:OWNER_EMAIL,options:{emailRedirectTo:redirectTo,shouldCreateUser:true}});
-    setNotice(error?"No se pudo enviar el enlace: "+error.message:"Enviamos un enlace seguro a "+OWNER_EMAIL+". Ábrelo desde tu correo.");
+    const {data,error}=await supabase.auth.signInWithPassword({email:OWNER_EMAIL,password:loginPassword});
+    if(error)setNotice("No se pudo iniciar sesión: "+error.message);
+    else if(data.user?.email?.toLowerCase()!==OWNER_EMAIL){await supabase.auth.signOut();setNotice("Esta cuenta no tiene autorización para administrar fotografías.");}
+    else{setSession(data.session);setLoginPassword("");await loadPhotos();}
+    setBusy(false);
+  }
+  async function updatePassword(e){
+    e.preventDefault();setNotice("");
+    if(newPassword.length<8){setNotice("La contraseña debe tener al menos 8 caracteres.");return;}
+    if(newPassword!==confirmPassword){setNotice("Las contraseñas no coinciden.");return;}
+    setBusy(true);
+    const {error}=await supabase.auth.updateUser({password:newPassword});
+    if(error)setNotice("No se pudo guardar la contraseña: "+error.message);
+    else{setRecoveryMode(false);setNewPassword("");setConfirmPassword("");setNotice("Contraseña actualizada. Ya puedes entrar con tu correo y contraseña.");}
     setBusy(false);
   }
   async function uploadPhotos(e){
@@ -92,10 +108,15 @@ export function PhotoAdminPage() {
     await loadPhotos();setBusy(false);
   }
   if(!ready)return <div className="site-shell"><main className="photo-admin-wrap"><p>Preparando acceso seguro...</p></main></div>;
+  if(recoveryMode)return <div className="site-shell page-shell">
+    <header className="header photo-admin-header"><a className="brand" href="#/"><span className="brand-mark">E<span>✦</span></span><span className="brand-name">EVELYN <b>DECORACIONES</b><small>ADMINISTRACIÓN DE FOTOGRAFÍAS</small></span></a><a className="text-button" href="#/">Volver al sitio</a></header>
+    <main className="photo-admin-wrap"><div className="eyebrow">RECUPERACIÓN SEGURA</div><h1>Crear contraseña</h1><p>Establece una contraseña nueva para la cuenta administradora.</p>
+      <form className="photo-login-card" onSubmit={updatePassword}><label>Nueva contraseña<input type="password" autoComplete="new-password" value={newPassword} onChange={e=>setNewPassword(e.target.value)} minLength={8} required/></label><label>Confirmar contraseña<input type="password" autoComplete="new-password" value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} minLength={8} required/></label><button className="primary-button" type="submit" disabled={busy}>{busy?"Guardando...":"Guardar contraseña"} <ArrowRight size={16}/></button>{notice&&<p className="notice">{notice}</p>}</form>
+    </main></div>;
   if(!session)return <div className="site-shell page-shell">
     <header className="header photo-admin-header"><a className="brand" href="#/"><span className="brand-mark">E<span>✦</span></span><span className="brand-name">EVELYN <b>DECORACIONES</b><small>ADMINISTRACIÓN DE FOTOGRAFÍAS</small></span></a><a className="text-button" href="#/">Volver al sitio</a></header>
-    <main className="photo-admin-wrap"><div className="eyebrow">ACCESO PRIVADO</div><h1>Administrar fotografías</h1><p>Solicita un enlace seguro. Solo la cuenta autorizada puede subir o eliminar imágenes.</p>
-      <div className="photo-login-card"><div className="photo-login-icon"><ImagePlus size={26}/></div><b>{OWNER_EMAIL}</b><button className="primary-button" onClick={sendLink} disabled={busy}>{busy?"Enviando...":"Enviar enlace de acceso"} <ArrowRight size={16}/></button>{notice&&<p className="notice">{notice}</p>}</div>
+    <main className="photo-admin-wrap"><div className="eyebrow">ACCESO PRIVADO</div><h1>Administrar fotografías</h1><p>Inicia sesión con la contraseña de la cuenta autorizada. No se envían correos para entrar.</p>
+      <form className="photo-login-card" onSubmit={e=>{e.preventDefault();signIn();}}><div className="photo-login-icon"><ImagePlus size={26}/></div><b>{OWNER_EMAIL}</b><label>Contraseña<input type="password" autoComplete="current-password" value={loginPassword} onChange={e=>setLoginPassword(e.target.value)} required/></label><button className="primary-button" type="submit" disabled={busy}>{busy?"Ingresando...":"Iniciar sesión"} <ArrowRight size={16}/></button>{notice&&<p className="notice">{notice}</p>}</form>
     </main></div>;
   return <div className="site-shell page-shell">
     <header className="header photo-admin-header"><a className="brand" href="#/"><span className="brand-mark">E<span>✦</span></span><span className="brand-name">EVELYN <b>DECORACIONES</b><small>ADMINISTRACIÓN DE FOTOGRAFÍAS</small></span></a><div className="photo-admin-head-actions"><span>{OWNER_EMAIL}</span><button className="icon-button" onClick={()=>supabase.auth.signOut()} aria-label="Cerrar sesión"><LogOut size={18}/></button></div></header>

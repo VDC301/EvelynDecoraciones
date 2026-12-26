@@ -383,3 +383,9 @@
   opacity: 0;
   cursor: pointer;
 }
+
+
+/* Galerías mixtas de paquetes: fotografías y videos responsivos. */
+.package-carousel>video{display:block;width:100%;height:100%;object-fit:contain;background:#171717}
+.package-edit-photo video,.photo-admin-item video{display:block;width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:10px;background:#171717}
+.photo-admin-item video{aspect-ratio:4/3;border-radius:0}

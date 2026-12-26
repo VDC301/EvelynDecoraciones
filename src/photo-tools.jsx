@@ -67,7 +67,7 @@ export function PhotoAdminPage() {
   const [editingPackageFiles,setEditingPackageFiles] = useState([]);
   async function loadPhotos(){
     const [{data,error},{data:packageData}] = await Promise.all([
-      supabase.from("site_images").select("id,section,product_id,package_id,alt_text,storage_path,created_at").order("created_at",{ascending:false}),
+      supabase.from("site_images").select("id,section,product_id,package_id,media_type,alt_text,storage_path,created_at").order("created_at",{ascending:false}),
       supabase.from("catalog_packages").select("id,name,price,description").order("created_at",{ascending:false})
     ]);
     if(error){setNotice("No se pudieron cargar las fotos: "+error.message);return;}

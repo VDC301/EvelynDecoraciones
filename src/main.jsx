@@ -25,7 +25,7 @@ function HomePage() {
   const [packages, setPackages] = useState([]);
   const [packageSlides, setPackageSlides] = useState({});
   React.useEffect(() => { let active = true; supabase.from("catalog_prices").select("product_id,price").then(({data}) => { if (!active) return; const prices = {}; (data || []).forEach(row => { prices[String(row.product_id)] = row.price == null ? null : Number(row.price); }); setCatalogPrices(prices); }); return () => { active = false; }; }, []);
-  React.useEffect(() => { let active = true; supabase.from("catalog_packages").select("id,name,price").order("created_at",{ascending:false}).then(({data}) => { if(active) setPackages(data||[]); }); return () => { active = false; }; }, []);
+  React.useEffect(() => { let active = true; supabase.from("catalog_packages").select("id,name,price,description").order("created_at",{ascending:false}).then(({data}) => { if(active) setPackages(data||[]); }); return () => { active = false; }; }, []);
   React.useEffect(() => { let active = true; supabase.from("site_images").select("id,product_id,package_id,alt_text,storage_path").eq("section","product").order("sort_order",{ascending:true}).then(({data}) => { if (!active) return; const grouped = {}; (data || []).forEach(photo => { const key = photo.package_id != null ? "package-"+photo.package_id : String(photo.product_id); if (!grouped[key]) grouped[key] = []; grouped[key].push({ ...photo, url: supabase.storage.from("evelyn-fotos").getPublicUrl(photo.storage_path).data.publicUrl }); }); setProductPhotos(grouped); }); return () => { active = false; }; }, []);
   const [search, setSearch] = useState("");
   const [cart, setCart] = useState({});
@@ -42,7 +42,7 @@ function HomePage() {
   const [faqOpen, setFaqOpen] = useState(0);
   const catalogProducts = useMemo(() => [
     ...products.filter(p => p.id !== 6).map(p => Object.prototype.hasOwnProperty.call(catalogPrices, String(p.id)) ? { ...p, price: catalogPrices[String(p.id)] } : p),
-    ...packages.map((p,index) => ({ id:"package-"+p.id, packageId:p.id, name:p.name, category:"Paquetes", price:p.price==null?null:Number(p.price), unit:"por paquete", note:"Conoce este paquete desde distintos ángulos deslizando sus fotografías.", tag:"", tone:"lavender", symbol:"✧" }))
+    ...packages.map((p,index) => ({ id:"package-"+p.id, packageId:p.id, name:p.name, category:"Paquetes", price:p.price==null?null:Number(p.price), unit:"por paquete", note:p.description||"Conoce este paquete desde distintos ángulos deslizando sus fotografías.", tag:"", tone:"lavender", symbol:"✧" }))
   ], [catalogPrices, packages]);
   const visible = useMemo(() => catalogProducts.filter(p => (category === "Todo" || p.category === category) && (p.name.toLowerCase().includes(search.toLowerCase()) || p.category.toLowerCase().includes(search.toLowerCase()))), [catalogProducts, category, search]);
   const count = Object.values(cart).reduce((a,b)=>a+b,0);
